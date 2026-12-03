@@ -21,6 +21,8 @@
 - [SmarType vs Gboard vs SwiftKey vs Grammarly](https://smartype.in/compare): Side-by-side comparison across tone rewrite, 50+ typing layouts vs 21-language AI translation, spoken voice instructions, Quick Notes, and password privacy.
 - [Privacy Architecture](https://smartype.in/privacy-architecture): What stays on the phone, what switches off in password fields, and what is sent when you tap AI.
 - [Voice Typing Keyboard](https://smartype.in/voice-typing-keyboard): 60-second speech-to-text preview with spoken editing, tone, and 21-language translation instructions returning only finished text, immediate Delete discard, password and incognito block, and zero transcript retention.
+- [Engineering Blog](https://smartype.in/blog): Original articles about SmarType's keyboard architecture and design limits.
+- [Voice Dictation Architecture](https://smartype.in/blog/voice-dictation-architecture): How local 60-second recording, spoken instructions, and insertion checks fit together. Delete before Check discards local recording; closing after submission cannot recall audio already sent.
 - [Polite WhatsApp Message Rewriter](https://smartype.in/polite-whatsapp-rewriter): Interactive browser showcase of Polite, Professional, Empathetic, and Firm chat rewrites.
 - [AI Tone Translator](https://smartype.in/ai-tone-translator): Interactive English-to-Hindi, English-to-Portuguese, English-to-Indonesian, English-to-Spanish, Arabic-to-English, and French-to-English tone translator preview across SmarType's 21 translation targets.
 - [Rough-Notes-to-Neat-List Formatter](https://smartype.in/rough-notes-to-neat-list): Local in-browser list, checklist, and table formatter paired with SmarType Format and Quick Notes.

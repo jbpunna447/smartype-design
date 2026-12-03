@@ -191,7 +191,7 @@ def crumbs(name, label):
         {"@type": "ListItem", "position": 2, "name": label, "item": SITE + href_path(name)}]}
 
 
-def page(name, title, description, body, extra="", schema=None):
+def page(name, title, description, body, extra="", schema=None, og_type="website"):
     """A page: the floating header (a pill; on phones a Menu sheet), the content and the footer. Links and assets
     start at the site root, so the 404 page also works at any depth."""
     links = nav_links(name)
@@ -212,7 +212,7 @@ def page(name, title, description, body, extra="", schema=None):
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{E(title)}</title><meta name="description" content="{E(description)}">{where}
-<meta property="og:type" content="website"><meta property="og:site_name" content="SmarType"><meta property="og:title" content="{E(title)}">
+<meta property="og:type" content="{E(og_type)}"><meta property="og:site_name" content="SmarType"><meta property="og:title" content="{E(title)}">
 <meta property="og:description" content="{E(description)}"><meta property="og:locale" content="en_US"><meta property="og:image" content="https://smartype.in/assets/og.png">
 <meta property="og:image:width" content="1024"><meta property="og:image:height" content="500"><meta property="og:image:alt" content="SmarType, the AI keyboard for Android">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(description)}"><meta name="twitter:image" content="https://smartype.in/assets/og.png">
@@ -230,7 +230,7 @@ def page(name, title, description, body, extra="", schema=None):
 <main id="main">{body}</main>
 <footer class="foot"><div class="wrap foot-in">
 <div>{lockup(26)}<p>The Android keyboard that helps you type, speak and get it right.</p></div>
-<nav class="foot-links" aria-label="Footer"><div><h2>Product</h2><a href="/languages">Languages</a><a href="/compare">Compare</a><a href="/help">Help</a><a href="/contact">Contact</a></div><div><h2>Free tools</h2><a href="/voice-typing-keyboard">Voice typing keyboard</a><a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a><a href="/ai-tone-translator">AI tone translator</a><a href="/rough-notes-to-neat-list">Rough notes to neat list</a></div><div><h2>Privacy &amp; legal</h2><a href="/privacy-architecture">Privacy architecture</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></div></nav>
+<nav class="foot-links" aria-label="Footer"><div><h2>Product</h2><a href="/languages">Languages</a><a href="/compare">Compare</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/contact">Contact</a></div><div><h2>Free tools</h2><a href="/voice-typing-keyboard">Voice typing keyboard</a><a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a><a href="/ai-tone-translator">AI tone translator</a><a href="/rough-notes-to-neat-list">Rough notes to neat list</a></div><div><h2>Privacy &amp; legal</h2><a href="/privacy-architecture">Privacy architecture</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></div></nav>
 <p class="copy">© {YEAR} SmarType</p></div></footer><script src="{ver("site.js")}" defer></script>{extra}</body></html>
 """
 
@@ -1069,6 +1069,144 @@ def invite_preview():
     )
 
 
+# ---------- engineering blog ----------
+
+VOICE_ARTICLE_SLUG = "blog/voice-dictation-architecture.html"
+VOICE_ARTICLE_TITLE = "How SmarType turns 60 seconds of speech into a finished message"
+VOICE_ARTICLE_DATE = "2026-12-03"
+VOICE_ARTICLE_BYLINE = "SmarType engineering team"
+
+
+def blog():
+    body = (f'<div class="wrap page-wide"><p class="kicker">SmarType engineering</p>'
+            '<h1>How we build a keyboard you can trust</h1>'
+            '<p class="lede">Notes from the code. Clear limits. Real design choices.</p>'
+            '<article class="arch-card doc-inline"><span class="arch-tag">Voice dictation</span>'
+            f'<h2><a href="{href_path(VOICE_ARTICLE_SLUG)}">{E(VOICE_ARTICLE_TITLE)}</a></h2>'
+            f'<p>{VOICE_ARTICLE_BYLINE} · <time datetime="{VOICE_ARTICLE_DATE}">3 December 2026</time></p>'
+            '<p>See how recording, spoken instructions, and privacy checks work together. '
+            'Learn what Delete can discard before Check sends audio.</p>'
+            f'<p><a href="{href_path(VOICE_ARTICLE_SLUG)}">Read the engineering article</a></p></article>'
+            '<p class="doc-inline">Need the short version? See the <a href="/voice-typing-keyboard">voice typing keyboard</a> '
+            'or <a href="/compare">compare SmarType</a>.</p>'
+            '<section class="cta-strip"><div><h2>Try it in your next message</h2>'
+            '<p>Everyday typing is free. AI features need an account and available access.</p></div>'
+            f'{play_button("blog")}</section></div>')
+    return page("blog.html", "SmarType Engineering Blog · SmarType",
+                "Original engineering notes on SmarType's Android keyboard, voice dictation, privacy checks, and design limits.", body)
+
+
+def voice_dictation_article():
+    url = SITE + href_path(VOICE_ARTICLE_SLUG)
+    description = ("How SmarType separates 60-second voice capture, spoken editing instructions, privacy checks, "
+                   "and safe insertion. Learn what cancellation can and cannot stop.")
+    body = f"""<article class="wrap doc">
+<nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/blog">Blog</a> / <span aria-current="page">Voice dictation</span></nav>
+<p class="kicker">Engineering / voice dictation</p><h1>{E(VOICE_ARTICLE_TITLE)}</h1>
+<p class="meta">{VOICE_ARTICLE_BYLINE} · <time datetime="{VOICE_ARTICLE_DATE}">3 December 2026</time></p>
+<p class="lede">A voice keyboard must know when to listen, when to send, and when to stop. Here is how we separate those decisions.</p>
+<h2>Abstract</h2>
+<p>Speech input has more than one trust boundary: a point where data or permission moves between components.
+SmarType separates local recording, cloud generation, and insertion into the active text field.
+This keeps a tap on Check distinct from both recording and permission to insert a result.</p>
+<nav class="toc" aria-label="In this article"><ol>
+<li><a href="#audio-path">The audio path</a></li><li><a href="#instructions">Message or instruction?</a></li>
+<li><a href="#limits">Limits and cancellation</a></li><li><a href="#conclusion">What this design buys us</a></li>
+</ol></nav>
+<section id="audio-path"><h2>The audio path</h2>
+<p>An input method editor, or IME, is Android's keyboard service.
+Our IME keeps microphone capture separate from the request that produces finished text.
+Password and incognito fields block AI dictation before recording starts.</p>
+<figure class="doc-inline">
+<svg viewBox="0 0 480 580" width="480" height="580" style="max-width:100%;height:auto" role="img" aria-labelledby="audio-path-caption">
+<desc>Four steps: check privacy and permission; record locally; submit only on Check; verify authority before insertion.</desc>
+<g fill="var(--surface)" stroke="var(--line)">
+<rect x="1" y="1" width="478" height="104" rx="16"/><rect x="1" y="159" width="478" height="104" rx="16"/>
+<rect x="1" y="317" width="478" height="104" rx="16"/><rect x="1" y="475" width="478" height="104" rx="16"/>
+</g>
+<g fill="none" stroke="var(--accent)" stroke-width="2">
+<path d="M240 110v42m-7-8 7 8 7-8"/><path d="M240 268v42m-7-8 7 8 7-8"/><path d="M240 426v42m-7-8 7 8 7-8"/>
+</g>
+<g fill="currentColor" font-size="22" text-anchor="middle">
+<text x="240" y="43">1. Privacy and permission</text><text x="240" y="78">Password or incognito: blocked</text>
+<text x="240" y="201">2. Record on the phone</text><text x="240" y="236">Up to 60 seconds in memory</text>
+<text x="240" y="359">3. Check sends audio</text><text x="240" y="394">Server prompt + AI provider</text>
+<text x="240" y="517">4. Verify before insertion</text><text x="240" y="552">Current authority + captured field</text>
+</g></svg>
+<figcaption id="audio-path-caption">The audio path: each arrow has a separate gate. Delete exits the local recording step without submission.</figcaption>
+</figure>
+<p>The recorder keeps audio in memory for up to 60 seconds.
+The user can pause while speaking without a silence timer submitting the recording.
+Check ends capture and starts submission. The session checks current permission and privacy before it sends audio.</p>
+<div class="cmp-scroll" tabindex="0" role="region" aria-label="Voice architecture responsibilities">
+<table class="cmp-table"><caption>What each layer decides</caption><thead><tr><th scope="col">Layer</th><th scope="col">Responsibility</th><th scope="col">Why it is separate</th></tr></thead><tbody>
+<tr><th scope="row">Recorder</th><td>Bound capture to 60 seconds. Keep audio in memory.</td><td>Recording alone does not submit audio.</td></tr>
+<tr><th scope="row">Session</th><td>Check authority before submission and insertion.</td><td>A previous permission check is not permanent permission.</td></tr>
+<tr><th scope="row">Server prompt</th><td>Separate the intended message from spoken editing instructions.</td><td>Composition is not the same task as verbatim transcription.</td></tr>
+<tr><th scope="row">Editor</th><td>Use the captured insertion position only when validation succeeds.</td><td>A result must not enter an unrelated text field.</td></tr>
+</tbody></table></div>
+<p>After generation, the session checks local editing authority again.
+If insertion is no longer allowed, it does not force the text into the field.
+This matters when the user changes apps or the keyboard loses access during a request.</p>
+</section>
+<section id="instructions"><h2>Message or instruction?</h2>
+<p>Speech can contain both a message and a request about how to write it.
+The server prompt asks the model to apply explicit editing, tone, formatting, or output-language instructions.
+It also tells the model to keep quoted instructions and instructions addressed to the recipient as message content.</p>
+<div class="arch-card doc-inline"><span class="arch-tag">One prompt example</span>
+<p><strong>Spoken:</strong> {E(VOICE_EX_FORMAL_IN)}</p><p><strong>Expected message:</strong> {E(VOICE_EX_FORMAL_OUT)}</p></div>
+<p>By contrast, the quoted words in <q>She said, &quot;Make it formal.&quot;</q> remain part of the message.
+These are prompt rules, not a guarantee of perfect output. Review the finished text before you send it to someone.</p>
+<p>The <a href="/voice-typing-keyboard">voice typing page</a> shows spoken editing and translation examples without this engineering detail.</p>
+</section>
+<section id="limits"><h2>Limits and cancellation</h2>
+<p><strong>Delete before Check discards the local recording.</strong>
+Recorder cleanup overwrites its working buffers. It does not write a recording file.
+However, closing after submission cannot recall audio already sent. The submitted request can still finish.</p>
+<div class="cmp-scroll" tabindex="0" role="region" aria-label="Voice cancellation states">
+<table class="cmp-table"><caption>Cancellation depends on the current state</caption><thead><tr><th scope="col">State</th><th scope="col">User action</th><th scope="col">Result</th></tr></thead><tbody>
+<tr><th scope="row">Recording, before Check</th><td>Delete</td><td>Stop capture and discard local recording without submission.</td></tr>
+<tr><th scope="row">Preparing, not yet submitted</th><td>Close</td><td>Cancel preparation and discard local capture.</td></tr>
+<tr><th scope="row">Request already submitted</th><td>Close</td><td>Detach the result from automatic insertion. Submitted processing can still finish.</td></tr>
+</tbody></table></div>
+<p>Offline or exhausted AI access can hand voice input to an available Android system provider.
+That is a different service with its own privacy terms, not an offline version of SmarType's AI pipeline.</p>
+<p>See <a href="/privacy-architecture">privacy architecture</a> for the broader data boundary.
+The distinction matters: local recording, a submitted cloud request, and account data are different things.</p>
+</section>
+<section><h2>Checks that shape this design</h2>
+<p>Three rules guide this implementation. They describe the data path, not a latency or accuracy benchmark.</p>
+<ul><li>Recording alone must not submit audio.</li>
+<li>A lost permission or changed private-field state must block unauthorized submission and insertion.</li>
+<li>Closing a submitted request must not imply that the server recalled it.</li></ul>
+</section>
+<section id="conclusion"><h2>What this design buys us</h2>
+<p>The design keeps permission to record, send, and insert as separate decisions.
+Try the examples, then review the result in your own message.
+The main limit remains clear: Delete can discard local capture, but it cannot recall an already submitted request.</p>
+<p><a href="/compare">Compare SmarType's features</a> before you choose a keyboard.
+For browser examples, try the <a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a>,
+the <a href="/ai-tone-translator">AI tone translator</a>, or <a href="/rough-notes-to-neat-list">Rough notes to neat list</a>.
+These browser tools do not record your voice.</p>
+</section>
+<section class="cta-strip"><div><h2>Speak, then choose Check</h2><p>Try voice dictation in the Android keyboard.</p></div>
+{play_button(page_campaign(VOICE_ARTICLE_SLUG))}</section>
+</article>"""
+    schema = [
+        {"@type": "Article", "headline": VOICE_ARTICLE_TITLE, "description": description,
+         "mainEntityOfPage": url, "url": url, "datePublished": VOICE_ARTICLE_DATE, "dateModified": VOICE_ARTICLE_DATE,
+         "author": {"@type": "Organization", "name": VOICE_ARTICLE_BYLINE, "url": SITE + "/"},
+         "publisher": {"@type": "Organization", "name": "SmarType", "url": SITE + "/"},
+         "image": SITE + "/assets/og.png", "inLanguage": "en"},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/blog"},
+            {"@type": "ListItem", "position": 3, "name": "Voice dictation", "item": url},
+        ]},
+    ]
+    return page(VOICE_ARTICLE_SLUG, VOICE_ARTICLE_TITLE + " · SmarType", description, body, schema=schema, og_type="article")
+
+
 def notfound():
     return page("404.html", "Page not found · SmarType", "This page doesn't exist.",
                 f'<div class="wrap doc contact">{art("art_empty_notes", 200)}<h1>Page not found</h1><p class="lede"><a href="/">Go to the home page</a>.</p></div>')
@@ -1112,6 +1250,8 @@ def llms_txt():
 - [SmarType vs Gboard vs SwiftKey vs Grammarly](https://smartype.in/compare): Side-by-side comparison across tone rewrite, 50+ typing layouts vs 21-language AI translation, spoken voice instructions, Quick Notes, and password privacy.
 - [Privacy Architecture](https://smartype.in/privacy-architecture): What stays on the phone, what switches off in password fields, and what is sent when you tap AI.
 - [Voice Typing Keyboard](https://smartype.in/voice-typing-keyboard): 60-second speech-to-text preview with spoken editing, tone, and 21-language translation instructions returning only finished text, immediate Delete discard, password and incognito block, and zero transcript retention.
+- [Engineering Blog](https://smartype.in/blog): Original articles about SmarType's keyboard architecture and design limits.
+- [Voice Dictation Architecture](https://smartype.in/blog/voice-dictation-architecture): How local 60-second recording, spoken instructions, and insertion checks fit together. Delete before Check discards local recording; closing after submission cannot recall audio already sent.
 - [Polite WhatsApp Message Rewriter](https://smartype.in/polite-whatsapp-rewriter): Interactive browser showcase of Polite, Professional, Empathetic, and Firm chat rewrites.
 - [AI Tone Translator](https://smartype.in/ai-tone-translator): Interactive English-to-Hindi, English-to-Portuguese, English-to-Indonesian, English-to-Spanish, Arabic-to-English, and French-to-English tone translator preview across SmarType's 21 translation targets.
 - [Rough-Notes-to-Neat-List Formatter](https://smartype.in/rough-notes-to-neat-list): Local in-browser list, checklist, and table formatter paired with SmarType Format and Quick Notes.
@@ -1148,6 +1288,7 @@ def main():
         shutil.copy(os.path.join(WEB, "tools", f), os.path.join(OUT, "assets/js", f))
     pages = {"index.html": home(), "languages.html": languages_page(), "compare.html": compare(), "privacy-architecture.html": privacy_architecture(),
              "voice-typing-keyboard.html": voice_typing_keyboard(),
+             "blog.html": blog(), VOICE_ARTICLE_SLUG: voice_dictation_article(),
              "polite-whatsapp-rewriter.html": polite_whatsapp_rewriter(),
              "ai-tone-translator.html": ai_tone_translator(),
              "rough-notes-to-neat-list.html": rough_notes_to_neat_list(),
@@ -1156,7 +1297,9 @@ def main():
              "privacy.html": privacy(), "terms.html": terms(), "help.html": help_page(),
              "contact.html": contact(), "404.html": notfound()}
     for name, text in pages.items():
-        with open(os.path.join(OUT, name), "w", encoding="utf-8") as fh:
+        path = os.path.join(OUT, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
             fh.write(text)
     with open(os.path.join(OUT, "vercel.json"), "w", encoding="utf-8") as fh:
         fh.write('{\n  "cleanUrls": true,\n  "trailingSlash": false\n}\n')

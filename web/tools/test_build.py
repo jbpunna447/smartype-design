@@ -134,6 +134,8 @@ class WebBuildPrivacyTests(unittest.TestCase):
             "ai-tone-translator.html": (build.ai_tone_translator(), 4),
             "rough-notes-to-neat-list.html": (build.rough_notes_to_neat_list(), 4),
             "voice-typing-keyboard.html": (build.voice_typing_keyboard(), 4),
+            "blog.html": (build.blog(), 3),
+            "blog/voice-dictation-architecture.html": (build.voice_dictation_article(), 3),
             "custom-style.html": (build.custom_style_preview(), 4),
             "invite.html": (build.invite_preview(), 4),
             "privacy.html": (build.privacy(), 2),
@@ -184,7 +186,10 @@ class WebBuildPrivacyTests(unittest.TestCase):
         self.assertIn(f"- Google Play listing: {canonical_play_url}\n", build.llms_txt())
 
     def test_no_internal_html_hrefs_remain(self):
-        html_files = sorted(f for f in os.listdir(SITE_DIR) if f.endswith(".html"))
+        html_files = sorted(
+            os.path.relpath(os.path.join(root, f), SITE_DIR)
+            for root, _, files in os.walk(SITE_DIR) for f in files if f.endswith(".html")
+        )
         self.assertGreaterEqual(len(html_files), 13)
         for fname in html_files:
             with open(os.path.join(SITE_DIR, fname), encoding="utf-8") as fh:
@@ -211,7 +216,11 @@ class WebBuildPrivacyTests(unittest.TestCase):
         self.assertNotIn('aria-current="page"', home_html)
 
     def test_vercel_insights_and_url_sanitizer_in_head(self):
-        html_files = sorted(f for f in os.listdir(SITE_DIR) if f.endswith(".html"))
+        html_files = sorted(
+            os.path.relpath(os.path.join(root, f), SITE_DIR)
+            for root, _, files in os.walk(SITE_DIR) for f in files if f.endswith(".html")
+        )
+        self.assertIn(os.path.join("blog", "voice-dictation-architecture.html"), html_files)
         sanitizer_script = None
         for fname in html_files:
             with open(os.path.join(SITE_DIR, fname), encoding="utf-8") as fh:
@@ -286,6 +295,8 @@ process.stdout.write(JSON.stringify(out));
             "ai-tone-translator.html": build.ai_tone_translator(),
             "rough-notes-to-neat-list.html": build.rough_notes_to_neat_list(),
             "voice-typing-keyboard.html": build.voice_typing_keyboard(),
+            "blog.html": build.blog(),
+            "blog/voice-dictation-architecture.html": build.voice_dictation_article(),
             "custom-style.html": build.custom_style_preview(),
             "invite.html": build.invite_preview(),
             "privacy.html": build.privacy(),
@@ -461,7 +472,7 @@ process.stdout.write(JSON.stringify(out));
         with open(os.path.join(SITE_DIR, "sitemap.xml"), encoding="utf-8") as fh:
             sitemap_disk = fh.read()
         sitemap_root = ET.fromstring(sitemap_disk)
-        self.assertEqual(len(sitemap_root), 12)
+        self.assertEqual(len(sitemap_root), 14)
         for loc in (
             "https://smartype.in/",
             "https://smartype.in/compare",
@@ -471,6 +482,8 @@ process.stdout.write(JSON.stringify(out));
             "https://smartype.in/ai-tone-translator",
             "https://smartype.in/rough-notes-to-neat-list",
             "https://smartype.in/voice-typing-keyboard",
+            "https://smartype.in/blog",
+            "https://smartype.in/blog/voice-dictation-architecture",
             "https://smartype.in/privacy",
             "https://smartype.in/terms",
             "https://smartype.in/help",
@@ -503,6 +516,8 @@ process.stdout.write(JSON.stringify(out));
             "https://smartype.in/ai-tone-translator",
             "https://smartype.in/rough-notes-to-neat-list",
             "https://smartype.in/voice-typing-keyboard",
+            "https://smartype.in/blog",
+            "https://smartype.in/blog/voice-dictation-architecture",
             "https://smartype.in/custom-style",
             "https://smartype.in/invite",
             "https://smartype.in/privacy",
@@ -647,6 +662,72 @@ process.stdout.write(JSON.stringify(out));
         self.assertIn(f'<span lang="hi">{html.escape(build.VOICE_EX_HINDI_OUT)}</span>', help_html)
         for ld_blob in re.findall(r'<script type="application/ld\+json">(.*?)</script>', help_html, flags=re.DOTALL):
             self.assertNotIn("<span", ld_blob)
+
+
+class WebBlogTests(unittest.TestCase):
+    def test_blog_index_links_to_original_article_and_shared_footer(self):
+        self.assertTrue(hasattr(build, "blog"), "Missing blog()")
+        page = build.blog()
+        main = re.search(r'<main id="main">(.*?)</main>', page, re.DOTALL).group(1)
+        self.assertIn('href="/blog/voice-dictation-architecture"', main)
+        self.assertIn("How SmarType turns 60 seconds of speech into a finished message", main)
+        self.assertIn('datetime="2026-12-03"', main)
+        self.assertIn('href="/blog"', build.home())
+        self.assertIn('<link rel="canonical" href="https://smartype.in/blog">', page)
+
+    def test_article_metadata_matches_visible_content_and_nested_route(self):
+        self.assertTrue(hasattr(build, "voice_dictation_article"), "Missing voice_dictation_article()")
+        page = build.voice_dictation_article()
+        url = "https://smartype.in/blog/voice-dictation-architecture"
+        self.assertIn(f'<link rel="canonical" href="{url}">', page)
+        self.assertIn(f'<meta property="og:url" content="{url}">', page)
+        self.assertIn('<meta property="og:type" content="article">', page)
+        blocks = [json.loads(raw) for raw in re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', page
+        )]
+        article = next(obj for obj in blocks if obj["@type"] == "Article")
+        headline = html.unescape(re.search(r"<h1>(.*?)</h1>", page).group(1))
+        self.assertEqual(article["headline"], headline)
+        self.assertEqual(article["mainEntityOfPage"], url)
+        self.assertEqual(article["datePublished"], "2026-12-03")
+        self.assertEqual(article["dateModified"], "2026-12-03")
+        self.assertIn(f'datetime="{article["datePublished"]}"', page)
+        self.assertEqual(article["author"], {
+            "@type": "Organization", "name": "SmarType engineering team", "url": "https://smartype.in/",
+        })
+        self.assertIn(article["author"]["name"], page)
+        self.assertEqual(article["publisher"]["name"], "SmarType")
+        crumbs = next(obj for obj in blocks if obj["@type"] == "BreadcrumbList")
+        self.assertEqual([(i["position"], i["item"]) for i in crumbs["itemListElement"]], [
+            (1, "https://smartype.in/"), (2, "https://smartype.in/blog"), (3, url),
+        ])
+        for item in crumbs["itemListElement"]:
+            self.assertIn(html.escape(item["name"]), page)
+        with open(os.path.join(SITE_DIR, "blog", "voice-dictation-architecture.html"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), page)
+
+    def test_article_diagram_tables_limits_and_contextual_links(self):
+        self.assertTrue(hasattr(build, "voice_dictation_article"), "Missing voice_dictation_article()")
+        page = build.voice_dictation_article()
+        article = re.search(r'<article\b[^>]*>(.*?)</article>', page, re.DOTALL).group(1)
+        self.assertIn("<figure", article)
+        self.assertIn("<figcaption", article)
+        self.assertIn('aria-labelledby="audio-path-caption"', article)
+        self.assertGreaterEqual(article.count("<table"), 2)
+        self.assertGreaterEqual(article.count('tabindex="0" role="region"'), 2)
+        self.assertIn('scope="col"', article)
+        self.assertIn('scope="row"', article)
+        for required in ("60 seconds", "password", "incognito", "Delete before Check",
+                         "cannot recall audio already sent", "can still finish",
+                         "quoted", "not a guarantee"):
+            self.assertIn(required.lower(), html.unescape(article).lower())
+        for target in ("/voice-typing-keyboard", "/compare", "/polite-whatsapp-rewriter",
+                       "/ai-tone-translator", "/rough-notes-to-neat-list"):
+            self.assertIn(f'href="{target}"', article)
+        for fragment in re.findall(r'href="#([^"]+)"', article):
+            self.assertIn(f'id="{fragment}"', article)
+        self.assertNotIn("github.com/", article, "Article must not link to repository sources")
+        self.assertNotIn("guest AI", article)
 
 
 class FastlaneMetadataTests(unittest.TestCase):

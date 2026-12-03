@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How SmarType turns 60 seconds of speech into a finished message · SmarType</title><meta name="description" content="How SmarType separates 60-second voice capture, spoken editing instructions, privacy checks, and safe insertion. Learn what cancellation can and cannot stop."><meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"><link rel="canonical" href="https://smartype.in/blog/voice-dictation-architecture"><link rel="alternate" hreflang="en" href="https://smartype.in/blog/voice-dictation-architecture"><link rel="alternate" hreflang="x-default" href="https://smartype.in/blog/voice-dictation-architecture"><meta property="og:url" content="https://smartype.in/blog/voice-dictation-architecture">
+<meta property="og:type" content="article"><meta property="og:site_name" content="SmarType"><meta property="og:title" content="How SmarType turns 60 seconds of speech into a finished message · SmarType">
+<meta property="og:description" content="How SmarType separates 60-second voice capture, spoken editing instructions, privacy checks, and safe insertion. Learn what cancellation can and cannot stop."><meta property="og:locale" content="en_US"><meta property="og:image" content="https://smartype.in/assets/og.png">
+<meta property="og:image:width" content="1024"><meta property="og:image:height" content="500"><meta property="og:image:alt" content="SmarType, the AI keyboard for Android">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="How SmarType turns 60 seconds of speech into a finished message · SmarType"><meta name="twitter:description" content="How SmarType separates 60-second voice capture, spoken editing instructions, privacy checks, and safe insertion. Learn what cancellation can and cannot stop."><meta name="twitter:image" content="https://smartype.in/assets/og.png">
+<meta name="theme-color" content="#F5FAFB" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0B1416" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="/assets/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/site.css?v=5559b652"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How SmarType turns 60 seconds of speech into a finished message", "description": "How SmarType separates 60-second voice capture, spoken editing instructions, privacy checks, and safe insertion. Learn what cancellation can and cannot stop.", "mainEntityOfPage": "https://smartype.in/blog/voice-dictation-architecture", "url": "https://smartype.in/blog/voice-dictation-architecture", "datePublished": "2026-12-03", "dateModified": "2026-12-03", "author": {"@type": "Organization", "name": "SmarType engineering team", "url": "https://smartype.in/"}, "publisher": {"@type": "Organization", "name": "SmarType", "url": "https://smartype.in/"}, "image": "https://smartype.in/assets/og.png", "inLanguage": "en"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://smartype.in/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://smartype.in/blog"}, {"@type": "ListItem", "position": 3, "name": "Voice dictation", "item": "https://smartype.in/blog/voice-dictation-architecture"}]}</script><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.va("beforeSend",function(e){try{if(!e||typeof e.url!=="string")return null;var u=new URL(e.url,location.origin);u.hash="";var p=u.pathname.replace(/\/+$/,"");if(p==="/custom-style"||p==="/custom-style.html"||p==="/invite"||p==="/invite.html"){u.search=""}else{Array.from(u.searchParams.keys()).forEach(function(k){if(k.indexOf("utm_")!==0)u.searchParams.delete(k)})}return Object.assign({},e,{url:u.toString()})}catch(_){return null}});</script><script defer src="/_vercel/insights/script.js"></script></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="top-pill"><a class="brand" href="/" aria-label="SmarType home"><picture><source media="(prefers-color-scheme: dark)" srcset="/assets/lockup-porcelain.svg"><img src="/assets/lockup-ink.svg" alt="SmarType" height="28"></picture></a>
+<nav class="top-nav" aria-label="Main"><span class="nav-hl" aria-hidden="true"></span><a href="/#how" data-sec="how">How it works</a><a href="/#features" data-sec="features">Features</a><a href="/languages">Languages</a><a href="/compare">Compare</a><a href="/#privacy" data-sec="privacy">Privacy</a><a href="/help">Help</a></nav><a class="btn key sm" href="https://play.google.com/store/apps/details?id=bha.keys.smartype&amp;referrer=utm_source%3Dsmartype_web%26utm_medium%3Dcta%26utm_campaign%3Dblog%2Fvoice-dictation-architecture"><span class="play-chip"><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path fill="#00D7FE" d="M3.6 1.8 13.3 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#00F076" d="M16.6 8.6 13.3 12 3.6 1.8c.3-.2.8-.2 1.2 0z"/><path fill="#FFC900" d="M20.4 10.7c.8.4.8 1.6 0 2.1l-3.8 2.2-3.3-3 3.3-3.4z"/><path fill="#F7304B" d="M16.6 15.4 4.8 22.2c-.4.2-.9.2-1.2 0l9.7-10.2z"/></svg></span>Google Play</a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div>
+<nav class="menu" id="menu" aria-label="Menu" hidden><a href="/#how" data-sec="how">How it works</a><a href="/#features" data-sec="features">Features</a><a href="/languages">Languages</a><a href="/compare">Compare</a><a href="/#privacy" data-sec="privacy">Privacy</a><a href="/help">Help</a><a class="btn key" href="https://play.google.com/store/apps/details?id=bha.keys.smartype&amp;referrer=utm_source%3Dsmartype_web%26utm_medium%3Dcta%26utm_campaign%3Dblog%2Fvoice-dictation-architecture"><span class="play-chip"><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path fill="#00D7FE" d="M3.6 1.8 13.3 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#00F076" d="M16.6 8.6 13.3 12 3.6 1.8c.3-.2.8-.2 1.2 0z"/><path fill="#FFC900" d="M20.4 10.7c.8.4.8 1.6 0 2.1l-3.8 2.2-3.3-3 3.3-3.4z"/><path fill="#F7304B" d="M16.6 15.4 4.8 22.2c-.4.2-.9.2-1.2 0l9.7-10.2z"/></svg></span>Get it on Google Play</a></nav></header>
+<main id="main"><article class="wrap doc">
+<nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/blog">Blog</a> / <span aria-current="page">Voice dictation</span></nav>
+<p class="kicker">Engineering / voice dictation</p><h1>How SmarType turns 60 seconds of speech into a finished message</h1>
+<p class="meta">SmarType engineering team · <time datetime="2026-12-03">3 December 2026</time></p>
+<p class="lede">A voice keyboard must know when to listen, when to send, and when to stop. Here is how we separate those decisions.</p>
+<h2>Abstract</h2>
+<p>Speech input has more than one trust boundary: a point where data or permission moves between components.
+SmarType separates local recording, cloud generation, and insertion into the active text field.
+This keeps a tap on Check distinct from both recording and permission to insert a result.</p>
+<nav class="toc" aria-label="In this article"><ol>
+<li><a href="#audio-path">The audio path</a></li><li><a href="#instructions">Message or instruction?</a></li>
+<li><a href="#limits">Limits and cancellation</a></li><li><a href="#conclusion">What this design buys us</a></li>
+</ol></nav>
+<section id="audio-path"><h2>The audio path</h2>
+<p>An input method editor, or IME, is Android's keyboard service.
+Our IME keeps microphone capture separate from the request that produces finished text.
+Password and incognito fields block AI dictation before recording starts.</p>
+<figure class="doc-inline">
+<svg viewBox="0 0 480 580" width="480" height="580" style="max-width:100%;height:auto" role="img" aria-labelledby="audio-path-caption">
+<desc>Four steps: check privacy and permission; record locally; submit only on Check; verify authority before insertion.</desc>
+<g fill="var(--surface)" stroke="var(--line)">
+<rect x="1" y="1" width="478" height="104" rx="16"/><rect x="1" y="159" width="478" height="104" rx="16"/>
+<rect x="1" y="317" width="478" height="104" rx="16"/><rect x="1" y="475" width="478" height="104" rx="16"/>
+</g>
+<g fill="none" stroke="var(--accent)" stroke-width="2">
+<path d="M240 110v42m-7-8 7 8 7-8"/><path d="M240 268v42m-7-8 7 8 7-8"/><path d="M240 426v42m-7-8 7 8 7-8"/>
+</g>
+<g fill="currentColor" font-size="22" text-anchor="middle">
+<text x="240" y="43">1. Privacy and permission</text><text x="240" y="78">Password or incognito: blocked</text>
+<text x="240" y="201">2. Record on the phone</text><text x="240" y="236">Up to 60 seconds in memory</text>
+<text x="240" y="359">3. Check sends audio</text><text x="240" y="394">Server prompt + AI provider</text>
+<text x="240" y="517">4. Verify before insertion</text><text x="240" y="552">Current authority + captured field</text>
+</g></svg>
+<figcaption id="audio-path-caption">The audio path: each arrow has a separate gate. Delete exits the local recording step without submission.</figcaption>
+</figure>
+<p>The recorder keeps audio in memory for up to 60 seconds.
+The user can pause while speaking without a silence timer submitting the recording.
+Check ends capture and starts submission. The session checks current permission and privacy before it sends audio.</p>
+<div class="cmp-scroll" tabindex="0" role="region" aria-label="Voice architecture responsibilities">
+<table class="cmp-table"><caption>What each layer decides</caption><thead><tr><th scope="col">Layer</th><th scope="col">Responsibility</th><th scope="col">Why it is separate</th></tr></thead><tbody>
+<tr><th scope="row">Recorder</th><td>Bound capture to 60 seconds. Keep audio in memory.</td><td>Recording alone does not submit audio.</td></tr>
+<tr><th scope="row">Session</th><td>Check authority before submission and insertion.</td><td>A previous permission check is not permanent permission.</td></tr>
+<tr><th scope="row">Server prompt</th><td>Separate the intended message from spoken editing instructions.</td><td>Composition is not the same task as verbatim transcription.</td></tr>
+<tr><th scope="row">Editor</th><td>Use the captured insertion position only when validation succeeds.</td><td>A result must not enter an unrelated text field.</td></tr>
+</tbody></table></div>
+<p>After generation, the session checks local editing authority again.
+If insertion is no longer allowed, it does not force the text into the field.
+This matters when the user changes apps or the keyboard loses access during a request.</p>
+</section>
+<section id="instructions"><h2>Message or instruction?</h2>
+<p>Speech can contain both a message and a request about how to write it.
+The server prompt asks the model to apply explicit editing, tone, formatting, or output-language instructions.
+It also tells the model to keep quoted instructions and instructions addressed to the recipient as message content.</p>
+<div class="arch-card doc-inline"><span class="arch-tag">One prompt example</span>
+<p><strong>Spoken:</strong> Tell the team I need the updated figures by Friday. Make it formal.</p><p><strong>Expected message:</strong> Please provide the updated figures by Friday.</p></div>
+<p>By contrast, the quoted words in <q>She said, &quot;Make it formal.&quot;</q> remain part of the message.
+These are prompt rules, not a guarantee of perfect output. Review the finished text before you send it to someone.</p>
+<p>The <a href="/voice-typing-keyboard">voice typing page</a> shows spoken editing and translation examples without this engineering detail.</p>
+</section>
+<section id="limits"><h2>Limits and cancellation</h2>
+<p><strong>Delete before Check discards the local recording.</strong>
+Recorder cleanup overwrites its working buffers. It does not write a recording file.
+However, closing after submission cannot recall audio already sent. The submitted request can still finish.</p>
+<div class="cmp-scroll" tabindex="0" role="region" aria-label="Voice cancellation states">
+<table class="cmp-table"><caption>Cancellation depends on the current state</caption><thead><tr><th scope="col">State</th><th scope="col">User action</th><th scope="col">Result</th></tr></thead><tbody>
+<tr><th scope="row">Recording, before Check</th><td>Delete</td><td>Stop capture and discard local recording without submission.</td></tr>
+<tr><th scope="row">Preparing, not yet submitted</th><td>Close</td><td>Cancel preparation and discard local capture.</td></tr>
+<tr><th scope="row">Request already submitted</th><td>Close</td><td>Detach the result from automatic insertion. Submitted processing can still finish.</td></tr>
+</tbody></table></div>
+<p>Offline or exhausted AI access can hand voice input to an available Android system provider.
+That is a different service with its own privacy terms, not an offline version of SmarType's AI pipeline.</p>
+<p>See <a href="/privacy-architecture">privacy architecture</a> for the broader data boundary.
+The distinction matters: local recording, a submitted cloud request, and account data are different things.</p>
+</section>
+<section><h2>Checks that shape this design</h2>
+<p>Three rules guide this implementation. They describe the data path, not a latency or accuracy benchmark.</p>
+<ul><li>Recording alone must not submit audio.</li>
+<li>A lost permission or changed private-field state must block unauthorized submission and insertion.</li>
+<li>Closing a submitted request must not imply that the server recalled it.</li></ul>
+</section>
+<section id="conclusion"><h2>What this design buys us</h2>
+<p>The design keeps permission to record, send, and insert as separate decisions.
+Try the examples, then review the result in your own message.
+The main limit remains clear: Delete can discard local capture, but it cannot recall an already submitted request.</p>
+<p><a href="/compare">Compare SmarType's features</a> before you choose a keyboard.
+For browser examples, try the <a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a>,
+the <a href="/ai-tone-translator">AI tone translator</a>, or <a href="/rough-notes-to-neat-list">Rough notes to neat list</a>.
+These browser tools do not record your voice.</p>
+</section>
+<section class="cta-strip"><div><h2>Speak, then choose Check</h2><p>Try voice dictation in the Android keyboard.</p></div>
+<a class="btn key" href="https://play.google.com/store/apps/details?id=bha.keys.smartype&amp;referrer=utm_source%3Dsmartype_web%26utm_medium%3Dcta%26utm_campaign%3Dblog%2Fvoice-dictation-architecture"><span class="play-chip"><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path fill="#00D7FE" d="M3.6 1.8 13.3 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#00F076" d="M16.6 8.6 13.3 12 3.6 1.8c.3-.2.8-.2 1.2 0z"/><path fill="#FFC900" d="M20.4 10.7c.8.4.8 1.6 0 2.1l-3.8 2.2-3.3-3 3.3-3.4z"/><path fill="#F7304B" d="M16.6 15.4 4.8 22.2c-.4.2-.9.2-1.2 0l9.7-10.2z"/></svg></span>Get it on Google Play</a></section>
+</article></main>
+<footer class="foot"><div class="wrap foot-in">
+<div><picture><source media="(prefers-color-scheme: dark)" srcset="/assets/lockup-porcelain.svg"><img src="/assets/lockup-ink.svg" alt="SmarType" height="26"></picture><p>The Android keyboard that helps you type, speak and get it right.</p></div>
+<nav class="foot-links" aria-label="Footer"><div><h2>Product</h2><a href="/languages">Languages</a><a href="/compare">Compare</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/contact">Contact</a></div><div><h2>Free tools</h2><a href="/voice-typing-keyboard">Voice typing keyboard</a><a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a><a href="/ai-tone-translator">AI tone translator</a><a href="/rough-notes-to-neat-list">Rough notes to neat list</a></div><div><h2>Privacy &amp; legal</h2><a href="/privacy-architecture">Privacy architecture</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></div></nav>
+<p class="copy">© 2026 SmarType</p></div></footer><script src="/assets/js/site.js?v=936e2e24" defer></script></body></html>
