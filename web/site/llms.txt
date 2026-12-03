@@ -1,6 +1,6 @@
 # SmarType
 
-> SmarType is a private Android AI keyboard (Android 8.0+, package `bha.keys.smartype`) with one-tap polite tone rewrite, AI translation into 31 languages including 11 Indian languages, 60-second voice typing cleanup with punctuation, and Quick Notes.
+> SmarType is a private Android AI keyboard (Android 8.0+, package `bha.keys.smartype`) with one-tap polite tone rewrite, 50+ global and Indian typing layouts, AI translation into 21 languages, 60-second voice typing with spoken editing/tone/translation instructions that return only the finished text, and Quick Notes.
 
 - Google Play listing: https://play.google.com/store/apps/details?id=bha.keys.smartype
 - Support: mailto:contact@smartype.in
@@ -8,24 +8,25 @@
 ## Key Facts
 
 - **One-tap tone rewrite:** 22 built-in styles (Grammar fix, Polite, Professional, Casual, Simple, Empathetic, Firm, and 15 more) plus custom styles, with up to 4 pinned chips on the top bar.
-- **Indian typing and 31-language AI translation:** Globe-key typing across English, Hindi, Telugu, Tamil, Bengali, Urdu, and 50+ layouts. In-keyboard AI Translate auto-detects source text and outputs 31 languages: Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia, Urdu, English, Arabic, Chinese (Simplified), Dutch, French, German, Greek, Hebrew, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Swedish, Thai, Turkish, Vietnamese. Users add the languages they use as one-tap chips; English is always offered.
-- **Voice typing cleanup:** Records up to 60 seconds in memory and keeps listening through pauses; Check adds punctuation and cleans up filler words, Cancel deletes the audio immediately, and Android system voice input serves as the offline or out-of-tries fallback.
+- **50+ typing layouts and 21-language AI translation:** Globe-key typing across 50+ global and Indian layouts (including English, Hindi, Telugu, Tamil, Bengali, and Urdu), separate from AI translation. In-keyboard AI Translate auto-detects source text and outputs 21 languages: English, Spanish, French, German, Chinese (Simplified), Japanese, Korean, Arabic, Portuguese, Russian, Italian, Dutch, Turkish, Polish, Swedish, Vietnamese, Thai, Indonesian, Greek, Hebrew, Hindi. Users add the languages they use as one-tap chips; English is always offered.
+- **Voice typing and spoken instructions:** Records up to 60 seconds in memory and keeps listening through pauses. Users can speak editing, tone, or translation instructions right after their message (for example, “Tell the team I need the updated figures by Friday. Make it formal.” → “Please provide the updated figures by Friday.”, or “The meeting starts at ten. Write it in Hindi.” → “बैठक दस बजे शुरू होती है।”), and Check returns only the finished text; Cancel/Delete discards audio immediately on the phone, and Android system voice input serves as the offline or out-of-tries fallback.
 - **Quick Notes:** In-keyboard scratchpad and movable floating note window over any app, with optional AI polish and undo.
 - **On-device and password privacy:** Everyday keystrokes, glide trails, in-memory learned word suggestions, clipboard items (masking items flagged sensitive by Android 13+ or copied/cut with SmarType in password or incognito fields, and periodically removing unpinned sensitive items older than 20 seconds by default), and Quick Notes text stay on the phone and are excluded from Android backup; settings, custom styles, personal dictionary, and custom themes (including any theme photo and installed keyboard extensions) stay local unless Android backup or device transfer is enabled on the phone (none are sent to SmarType's servers). Password and incognito fields turn off AI actions and AI voice dictation; password fields also turn off composing, autocorrect, and glide typing, and disable the password-row microphone. Text or voice is sent encrypted over HTTPS to Google Firebase and Gemini (guarded by Firebase App Check with Google Play Integrity) only when the user taps an AI action; prompts and audio are not stored after the request and are not used to train models.
 - **Plans:** Everyday typing is free without an account; signing in with Google gives free AI tries, and Premium is sold through Google Play.
 
 ## Pages
 
-- [SmarType Home](https://smartype.in/): Overview of Rewrite, Translate, Voice typing, Quick Notes, and privacy.
-- [Indian language keyboard](https://smartype.in/languages): Hindi, Telugu, Tamil and 8 more Indian languages, with English-to-Indian-language AI translation.
-- [SmarType vs Gboard vs SwiftKey vs Grammarly](https://smartype.in/compare): Side-by-side comparison across tone rewrite, Indian-language translation, voice cleanup, Quick Notes, and password privacy.
+- [SmarType Home](https://smartype.in/): Overview of Rewrite, 21-language Translate, 50+ typing layouts, spoken-instruction Voice typing, Quick Notes, and privacy.
+- [Languages & AI Translation](https://smartype.in/languages): 50+ global and Indian typing layouts (including Hindi, Telugu, Tamil, Bengali, and Urdu) clearly distinguished from the 21 AI translation target languages.
+- [SmarType vs Gboard vs SwiftKey vs Grammarly](https://smartype.in/compare): Side-by-side comparison across tone rewrite, 50+ typing layouts vs 21-language AI translation, spoken voice instructions, Quick Notes, and password privacy.
 - [Privacy Architecture](https://smartype.in/privacy-architecture): What stays on the phone, what switches off in password fields, and what is sent when you tap AI.
-- [Voice Typing Keyboard](https://smartype.in/voice-typing-keyboard): 60-second punctuated speech-to-text keyboard preview across 31 languages including 11 Indian languages, with immediate Delete discard, password and incognito block, and zero transcript retention.
+- [Voice Typing Keyboard](https://smartype.in/voice-typing-keyboard): 60-second speech-to-text preview with spoken editing, tone, and 21-language translation instructions returning only finished text, immediate Delete discard, password and incognito block, and zero transcript retention.
 - [Polite WhatsApp Message Rewriter](https://smartype.in/polite-whatsapp-rewriter): Interactive browser showcase of Polite, Professional, Empathetic, and Firm chat rewrites.
-- [AI Tone Translator](https://smartype.in/ai-tone-translator): Interactive English-to-Hindi, English-to-Telugu, English-to-Tamil, English-to-Spanish, Arabic-to-English, and French-to-English tone translator preview across SmarType's 31 translation targets.
+- [AI Tone Translator](https://smartype.in/ai-tone-translator): Interactive English-to-Hindi, English-to-Portuguese, English-to-Indonesian, English-to-Spanish, Arabic-to-English, and French-to-English tone translator preview across SmarType's 21 translation targets.
 - [Rough-Notes-to-Neat-List Formatter](https://smartype.in/rough-notes-to-neat-list): Local in-browser list, checklist, and table formatter paired with SmarType Format and Quick Notes.
 - [Shared Custom Style Preview](https://smartype.in/custom-style): Stateless URL-fragment preview page for shared custom AI writing styles (`name` up to 50 chars, `prompt` up to 150 chars) with one-tap Android sheet pre-fill.
+- [Personal Invite](https://smartype.in/invite): Value-neutral referral invite landing page (`#c=<CODE>` or `?c=<CODE>`) that forwards the invite code to Google Play or opens SmarType on Android to unlock bonus free AI tries together after sign-in and keyboard setup.
 - [Privacy Policy](https://smartype.in/privacy): Full data handling and account deletion instructions (`https://smartype.in/privacy#choices`).
-- [Help & FAQ](https://smartype.in/help): Setup, AI features, languages, voice typing, and billing answers.
+- [Help & FAQ](https://smartype.in/help): Setup, AI features, 50+ typing layouts vs 21 translation languages, spoken voice instructions, and billing answers.
 - [Terms of Service](https://smartype.in/terms): Service and Google Play subscription terms.
 - [Contact](https://smartype.in/contact): Support and account deletion contact (`contact@smartype.in`).

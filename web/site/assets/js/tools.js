@@ -69,6 +69,41 @@
     return `ui://smartype/custom-style?name=${encodeShareComponent(n)}&prompt=${encodeShareComponent(p)}`;
   };
 
+  const INVITE_CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
+  const DEFAULT_INVITE_PLAY_URL =
+    "https://play.google.com/store/apps/details?id=bha.keys.smartype&referrer=utm_source%3Dsmartype_web%26utm_medium%3Dcta%26utm_campaign%3Dinvite";
+
+  const normalizeInviteCode = (raw) => {
+    const code = String(raw || "").trim().toUpperCase();
+    return INVITE_CODE_RE.test(code) ? code : "";
+  };
+
+  const parseInviteParams = (raw) => {
+    const clean = String(raw || "").replace(/^[#?]/, "");
+    if (!clean) return null;
+    const sp = new URLSearchParams(clean);
+    return sp.has("c") ? sp.get("c") : null;
+  };
+
+  const parseInviteLocation = (hash, search) => {
+    const fromHash = parseInviteParams(hash);
+    const raw = fromHash !== null ? fromHash : parseInviteParams(search);
+    const code = normalizeInviteCode(raw);
+    return code ? { valid: true, code } : { valid: false, code: "" };
+  };
+
+  const buildInvitePlayUrl = (code, fallbackUrl = DEFAULT_INVITE_PLAY_URL) => {
+    const norm = normalizeInviteCode(code);
+    if (!norm) return fallbackUrl || DEFAULT_INVITE_PLAY_URL;
+    const referrer = encodeURIComponent(`utm_source=in_app_referral&utm_medium=share_sheet&st_ref=${norm}`);
+    return `https://play.google.com/store/apps/details?id=bha.keys.smartype&referrer=${referrer}`;
+  };
+
+  const buildOpenInviteDeepLink = (code) => {
+    const norm = normalizeInviteCode(code);
+    return norm ? `ui://smartype/invite?code=${norm}` : "ui://smartype/invite";
+  };
+
   const fallbackCopy = (text, done) => {
     const prev = document.activeElement, ta = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
     ta.style.cssText = "position:fixed;opacity:0;pointer-events:none";
@@ -114,16 +149,19 @@
 
   const init = () => {
     const root = document.querySelector("[data-tool]"), dataEl = document.getElementById("tool-data");
-    if (!root || (root.dataset.tool !== "custom-style" && !dataEl)) return;
+    const isHashPreview = root && (root.dataset.tool === "custom-style" || root.dataset.tool === "invite");
+    if (!root || (!isHashPreview && !dataEl)) return;
     const cfg = dataEl ? JSON.parse(dataEl.textContent || "{}") : {};
-    const copyBtn = root.querySelector("[data-copy]"), copyLabel = root.querySelector("[data-copy-label]");
+    const copyBtn = root.querySelector("[data-copy]") || root.querySelector("[data-copy-invite-code]");
+    const copyLabel = root.querySelector("[data-copy-label]");
+    const defaultCopyLabel = copyLabel ? copyLabel.textContent || "Copy" : "Copy";
     const outEl = root.querySelector("[data-output]"), subEl = root.querySelector("[data-sub]"), badgeEl = root.querySelector("[data-badge]");
     let currentCopy = outEl ? outEl.textContent : "", copyTimer = null;
     const setCopy = (next) => {
       if (next !== currentCopy) {
         currentCopy = next;
         clearTimeout(copyTimer);
-        if (copyLabel) copyLabel.textContent = "Copy";
+        if (copyLabel) copyLabel.textContent = defaultCopyLabel;
       }
     };
 
@@ -133,9 +171,26 @@
         if (!ok || !copyLabel) return;
         copyLabel.textContent = "Copied";
         clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => { copyLabel.textContent = "Copy"; }, 1600);
+        copyTimer = setTimeout(() => { copyLabel.textContent = defaultCopyLabel; }, 1600);
+        copyTimer?.unref?.();
       });
     });
+
+    const bindHashPreview = (renderFn) => {
+      const skipEl = typeof document !== "undefined" ? document.querySelector('a.skip[href="#main"]') : null;
+      const mainEl = typeof document !== "undefined" ? document.getElementById("main") : null;
+      skipEl?.addEventListener("click", (e) => {
+        if (!mainEl) return;
+        e.preventDefault();
+        if (!mainEl.hasAttribute("tabindex")) mainEl.setAttribute("tabindex", "-1");
+        mainEl.focus();
+        if (typeof mainEl.scrollIntoView === "function") mainEl.scrollIntoView();
+      });
+      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+        window.addEventListener("hashchange", renderFn);
+      }
+      renderFn();
+    };
 
     if (root.dataset.tool === "presets") {
       const groups = cfg.groups || [{ label: "", dir: "ltr", lang: "en", outLang: "en", presets: cfg.presets || [] }];
@@ -178,7 +233,7 @@
       const validBox = root.querySelector("[data-style-valid]"), emptyBox = root.querySelector("[data-style-empty]");
       const nameEl = root.querySelector("[data-style-name]"), nameCountEl = root.querySelector("[data-style-name-count]");
       const promptCountEl = root.querySelector("[data-style-prompt-count]"), addBtn = root.querySelector("[data-add-style]");
-      const renderStyle = () => {
+      bindHashPreview(() => {
         const loc = typeof window !== "undefined" && window.location ? window.location : { hash: "", search: "" };
         const parsed = parseSharedStyleLocation(loc.hash, loc.search);
         if (validBox) validBox.hidden = !parsed.valid;
@@ -195,20 +250,35 @@
         if (addBtn) addBtn.setAttribute("href", buildAddStyleDeepLink(parsed.name, parsed.prompt));
         if (copyBtn) copyBtn.disabled = false;
         setCopy(parsed.prompt);
-      };
-      const skipEl = typeof document !== "undefined" ? document.querySelector('a.skip[href="#main"]') : null;
-      const mainEl = typeof document !== "undefined" ? document.getElementById("main") : null;
-      skipEl?.addEventListener("click", (e) => {
-        if (!mainEl) return;
-        e.preventDefault();
-        if (!mainEl.hasAttribute("tabindex")) mainEl.setAttribute("tabindex", "-1");
-        mainEl.focus();
-        if (typeof mainEl.scrollIntoView === "function") mainEl.scrollIntoView();
       });
-      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-        window.addEventListener("hashchange", renderStyle);
-      }
-      renderStyle();
+    } else if (root.dataset.tool === "invite") {
+      const validBox = root.querySelector("[data-invite-valid]"), fallbackBox = root.querySelector("[data-invite-fallback]");
+      const codeEl = root.querySelector("[data-invite-code]"), playBtn = root.querySelector("[data-invite-play]");
+      const openBtn = root.querySelector("[data-open-invite]");
+      const docPlayLinks = typeof document !== "undefined" && typeof document.querySelectorAll === "function"
+        ? Array.from(document.querySelectorAll('a[href^="https://play.google.com/store/apps/details?id=bha.keys.smartype"]'))
+        : [];
+      const playLinks = docPlayLinks.length ? docPlayLinks : (playBtn ? [playBtn] : []);
+      const defaultPlayHrefs = playLinks.map((el) => el.getAttribute("href") || el.href || DEFAULT_INVITE_PLAY_URL);
+      bindHashPreview(() => {
+        const loc = typeof window !== "undefined" && window.location ? window.location : { hash: "", search: "" };
+        const parsed = parseInviteLocation(loc.hash, loc.search);
+        if (validBox) validBox.hidden = !parsed.valid;
+        if (fallbackBox) fallbackBox.hidden = parsed.valid;
+        if (!parsed.valid) {
+          if (codeEl) codeEl.textContent = "--------";
+          playLinks.forEach((el, idx) => el.setAttribute("href", defaultPlayHrefs[idx]));
+          if (openBtn) openBtn.setAttribute("href", "ui://smartype/invite");
+          if (copyBtn) copyBtn.disabled = true;
+          setCopy("");
+          return;
+        }
+        if (codeEl) codeEl.textContent = parsed.code;
+        playLinks.forEach((el, idx) => el.setAttribute("href", buildInvitePlayUrl(parsed.code, defaultPlayHrefs[idx])));
+        if (openBtn) openBtn.setAttribute("href", buildOpenInviteDeepLink(parsed.code));
+        if (copyBtn) copyBtn.disabled = false;
+        setCopy(parsed.code);
+      });
     }
   };
 
@@ -220,6 +290,9 @@
       truncateUtf16Safe,
       parseSharedStyleLocation,
       buildAddStyleDeepLink,
+      parseInviteLocation,
+      buildInvitePlayUrl,
+      buildOpenInviteDeepLink,
     };
   }
   if (typeof document !== "undefined") {

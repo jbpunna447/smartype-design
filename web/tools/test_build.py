@@ -47,6 +47,17 @@ if TOOLS_DIR not in sys.path:
 
 import build  # noqa: E402
 
+VERIFIED_VOICE_FORMAL = "Tell the team I need the updated figures by Friday. Make it formal."
+VERIFIED_VOICE_HINDI = "The meeting starts at ten. Write it in Hindi."
+
+
+def load_backend_translation_targets():
+    ts_path = os.path.join(REPO_DIR, "functions", "src", "translationTargets.ts")
+    with open(ts_path, encoding="utf-8") as fh:
+        ts_text = fh.read()
+    pairs = re.findall(r'\[\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\]', ts_text)
+    return [name for _, name in pairs]
+
 
 class WebBuildPrivacyTests(unittest.TestCase):
     def test_privacy_page_has_no_draft_banner_and_discloses_ephemeral_voice_dictation(self):
@@ -124,6 +135,7 @@ class WebBuildPrivacyTests(unittest.TestCase):
             "rough-notes-to-neat-list.html": (build.rough_notes_to_neat_list(), 4),
             "voice-typing-keyboard.html": (build.voice_typing_keyboard(), 4),
             "custom-style.html": (build.custom_style_preview(), 4),
+            "invite.html": (build.invite_preview(), 4),
             "privacy.html": (build.privacy(), 2),
             "terms.html": (build.terms(), 2),
             "help.html": (build.help_page(), 2),
@@ -184,8 +196,8 @@ class WebBuildPrivacyTests(unittest.TestCase):
         with open(os.path.join(SITE_DIR, "llms.txt"), encoding="utf-8") as fh:
             llms_text = fh.read()
         self.assertNotIn(".html", llms_text)
-        self.assertIn("31 translation targets", llms_text)
-        self.assertNotIn("21 translation targets", llms_text)
+        self.assertNotIn("31", llms_text)
+        self.assertIn("21 languages", llms_text)
         self.assertEqual(build.href_path("index.html"), "/")
         self.assertEqual(build.href_path("compare.html"), "/compare")
 
@@ -232,6 +244,10 @@ const out = {
   styleQuery: fn({ type: "pageview", url: "https://smartype.in/custom-style?n=MyStyle&p=SecretPrompt&utm_source=share" }),
   styleSlash: fn({ type: "pageview", url: "https://smartype.in/custom-style/?n=MyStyle&p=SecretPrompt" }),
   styleLegacyHtml: fn({ type: "pageview", url: "https://smartype.in/custom-style.html?n=MyStyle&p=SecretPrompt" }),
+  inviteHash: fn({ type: "pageview", url: "https://smartype.in/invite#c=K7P4M9X2" }),
+  inviteQuery: fn({ type: "pageview", url: "https://smartype.in/invite?c=K7P4M9X2&utm_source=whatsapp" }),
+  inviteSlash: fn({ type: "pageview", url: "https://smartype.in/invite/?c=K7P4M9X2" }),
+  inviteLegacyHtml: fn({ type: "pageview", url: "https://smartype.in/invite.html?c=K7P4M9X2&utm_medium=share_sheet" }),
   utmKeptOtherStripped: fn({ type: "pageview", url: "https://smartype.in/compare?utm_source=gsc&utm_campaign=seo&q=private+text#pricing" }),
   malformedDropped: fn({ type: "pageview", url: "http://[::1" }),
 };
@@ -243,6 +259,10 @@ process.stdout.write(JSON.stringify(out));
         self.assertEqual(res["styleQuery"]["url"], "https://smartype.in/custom-style")
         self.assertEqual(res["styleSlash"]["url"], "https://smartype.in/custom-style/")
         self.assertEqual(res["styleLegacyHtml"]["url"], "https://smartype.in/custom-style.html")
+        self.assertEqual(res["inviteHash"]["url"], "https://smartype.in/invite")
+        self.assertEqual(res["inviteQuery"]["url"], "https://smartype.in/invite")
+        self.assertEqual(res["inviteSlash"]["url"], "https://smartype.in/invite/")
+        self.assertEqual(res["inviteLegacyHtml"]["url"], "https://smartype.in/invite.html")
         self.assertEqual(
             res["utmKeptOtherStripped"]["url"],
             "https://smartype.in/compare?utm_source=gsc&utm_campaign=seo",
@@ -267,6 +287,7 @@ process.stdout.write(JSON.stringify(out));
             "rough-notes-to-neat-list.html": build.rough_notes_to_neat_list(),
             "voice-typing-keyboard.html": build.voice_typing_keyboard(),
             "custom-style.html": build.custom_style_preview(),
+            "invite.html": build.invite_preview(),
             "privacy.html": build.privacy(),
             "terms.html": build.terms(),
             "help.html": build.help_page(),
@@ -458,6 +479,7 @@ process.stdout.write(JSON.stringify(out));
             self.assertIn(f"<loc>{loc}</loc>", sitemap_disk)
         self.assertNotIn("404", sitemap_disk)
         self.assertNotIn("custom-style", sitemap_disk)
+        self.assertNotIn("invite", sitemap_disk)
 
         robots_expected = build.robots_txt()
         with open(os.path.join(SITE_DIR, "robots.txt"), encoding="utf-8") as fh:
@@ -482,32 +504,154 @@ process.stdout.write(JSON.stringify(out));
             "https://smartype.in/rough-notes-to-neat-list",
             "https://smartype.in/voice-typing-keyboard",
             "https://smartype.in/custom-style",
+            "https://smartype.in/invite",
             "https://smartype.in/privacy",
             "22 built-in",
-            "31",
+            "21 languages",
+            "50+",
             "60 seconds",
             "Quick Notes",
             "password",
+            VERIFIED_VOICE_FORMAL,
+            VERIFIED_VOICE_HINDI,
         ):
             self.assertIn(required, llms_disk)
         for unshipped in ("friendly", "concise", "emoji search", "smartype pro"):
             self.assertNotIn(unshipped, llms_disk.lower())
         translate_line = next(line for line in llms_disk.splitlines() if "In-keyboard AI Translate" in line)
-        translate_outputs = translate_line.split("outputs 31 languages: ", 1)[1]
-        for lang in (
-            "Arabic", "Chinese (Simplified)", "Dutch", "English", "French", "German", "Greek",
-            "Hebrew", "Hindi", "Indonesian", "Italian", "Japanese", "Korean", "Polish",
-            "Portuguese", "Russian", "Spanish", "Swedish", "Thai", "Turkish", "Vietnamese",
-            # The Indian languages from SmarType issue 706 (owner decision 2026-11-21: the site lists them ahead of the app release).
-            "Telugu", "Tamil", "Kannada", "Malayalam", "Marathi", "Bengali", "Gujarati", "Punjabi", "Odia", "Urdu",
-        ):
+        translate_outputs = translate_line.split("outputs 21 languages: ", 1)[1]
+        backend_targets = load_backend_translation_targets()
+        self.assertEqual(len(backend_targets), 21)
+        for lang in backend_targets:
             self.assertIn(lang, translate_outputs)
-        for non_target in ("Ukrainian", "Nepali", "Sinhala"):
+        for non_target in (
+            "Telugu", "Tamil", "Kannada", "Malayalam", "Marathi", "Bengali",
+            "Gujarati", "Punjabi", "Odia", "Urdu", "Ukrainian", "Nepali", "Sinhala",
+        ):
             self.assertNotIn(non_target, translate_outputs)
+
+    def test_shipped_translation_targets_match_backend_and_distinguish_50_plus_layouts(self):
+        backend_targets = load_backend_translation_targets()
+        self.assertEqual(len(backend_targets), 21)
+        self.assertTrue(hasattr(build, "SHIPPED_TRANSLATE"), "Missing SHIPPED_TRANSLATE in build.py")
+        expected_order = [
+            "English", "Spanish", "French", "German", "Chinese (Simplified)", "Japanese", "Korean",
+            "Arabic", "Portuguese", "Russian", "Italian", "Dutch", "Turkish", "Polish", "Swedish",
+            "Vietnamese", "Thai", "Indonesian", "Greek", "Hebrew", "Hindi",
+        ]
+        self.assertEqual(build.SHIPPED_TRANSLATE, expected_order)
+        self.assertEqual(set(build.SHIPPED_TRANSLATE), set(backend_targets))
+
+        home_html = build.home()
+        compare_html = build.compare()
+        languages_html = build.languages_page()
+        help_html = build.help_page()
+        voice_html = build.voice_typing_keyboard()
+        translator_html = build.ai_tone_translator()
+        invite_html = build.invite_preview()
+        llms_text = build.llms_txt()
+
+        for surface_name, content in (
+            ("index.html", home_html),
+            ("compare.html", compare_html),
+            ("languages.html", languages_html),
+            ("help.html", help_html),
+            ("voice-typing-keyboard.html", voice_html),
+            ("ai-tone-translator.html", translator_html),
+            ("invite.html", invite_html),
+            ("llms.txt", llms_text),
+        ):
+            for stale in ("31 languages", "31-language", "31 translation", "28 more", "27 more", "11 indian languages", "10 other indian"):
+                self.assertNotIn(stale, content.lower(), f"Stale translation claim {stale!r} in {surface_name}")
+
+        # Full 21-language list in detail/disclosure/reference surfaces
+        for lang in expected_order:
+            self.assertIn(lang, languages_html, f"Missing {lang} in /languages")
+            self.assertIn(lang, help_html, f"Missing {lang} in /help FAQ")
+            self.assertIn(lang, llms_text, f"Missing {lang} in llms.txt")
+
+        # 50+ typing layouts clearly distinguished from 21 AI translation targets
+        for surface_name, content in (
+            ("index.html", home_html),
+            ("compare.html", compare_html),
+            ("languages.html", languages_html),
+            ("help.html", help_html),
+            ("voice-typing-keyboard.html", voice_html),
+            ("llms.txt", llms_text),
+        ):
+            self.assertIn("50+", content, f"Expected 50+ typing layouts distinction in {surface_name}")
+            self.assertIn("21", content, f"Expected 21 AI translation count in {surface_name}")
+
+        # Phone mockup ip-tr panel must not show unshipped Telugu/Tamil/Bengali chips
+        ip_tr = re.search(r'<div class="ime-panel ip-tr">.*?</div></div></div>', home_html, flags=re.DOTALL)
+        self.assertIsNotNone(ip_tr)
+        for unshipped_chip in ("తెలుగు", "தமிழ்", "বাংলা"):
+            self.assertNotIn(unshipped_chip, ip_tr.group(0))
+
+        # Descriptive links to /languages from summary surfaces (visible on both desktop and mobile, never raw plain-text route strings)
+        for cross_page in (home_html, compare_html, voice_html):
+            self.assertIn('href="/languages"', cross_page)
+        self.assertNotIn("on /languages", voice_html)
+        home_without_step_detail = re.sub(r'<div class="step-detail">.*?</div>', "", home_html, flags=re.DOTALL)
+        self.assertIn('href="/languages"', home_without_step_detail)
+        self.assertIn('href="/voice-typing-keyboard"', home_without_step_detail)
+        accordion_match = re.search(r'<ol class="accordion">(.*?)</ol>', home_html, flags=re.DOTALL)
+        self.assertIsNotNone(accordion_match)
+        self.assertNotIn("<a ", accordion_match.group(1), "Home .accordion must not trap links behind stacked mobile .acc-body cells")
+        story_match = re.search(r'<section class="story" id="how">(.*?)</section>', home_html, flags=re.DOTALL)
+        self.assertIsNotNone(story_match)
+        self.assertIn('href="/languages"', story_match.group(1))
+        self.assertIn('href="/voice-typing-keyboard"', story_match.group(1))
+        for detail_html in re.findall(r'<div class="step-detail">(.*?)</div>', home_html, flags=re.DOTALL):
+            visible_detail = html.unescape(re.sub(r"<[^>]+>", " ", detail_html))
+            visible_detail = re.sub(r"\s+", " ", visible_detail).strip()
+            self.assertLessEqual(len(visible_detail), 65, f"Home .step-detail too wide for 108px accordion budget: {visible_detail!r}")
+        for page_name, page_html in (("index.html", home_html), ("languages.html", languages_html), ("voice-typing-keyboard.html", voice_html)):
+            self.assertNotIn('<a href="/languages">Indian languages</a>', page_html, f"Inconsistent footer nav label in {page_name}")
+            self.assertEqual(
+                len(re.findall(r'<a href="/languages"(?: class="on" aria-current="page")?>Languages</a>', page_html)),
+                3,
+                f"Expected consistent top-nav, menu, and footer Languages links in {page_name}",
+            )
+
+    def test_voice_instruction_claims_and_concise_placement_policy(self):
+        home_html = build.home()
+        compare_html = build.compare()
+        voice_html = build.voice_typing_keyboard()
+        help_html = build.help_page()
+        llms_text = build.llms_txt()
+
+        # Dedicated detail, collapsed FAQ disclosure, and llms.txt hold BOTH verified examples
+        for name, content in (
+            ("voice-typing-keyboard.html", voice_html),
+            ("help.html", help_html),
+            ("llms.txt", llms_text),
+        ):
+            self.assertIn(VERIFIED_VOICE_FORMAL, content, f"Missing formal voice example in {name}")
+            self.assertIn(VERIFIED_VOICE_HINDI, content, f"Missing Hindi voice example in {name}")
+            self.assertIn("finished text", content.lower(), f"Missing finished-text voice claim in {name}")
+
+        # Summary surfaces (Home and /compare) explain spoken edit/tone/translation instructions returning only finished text,
+        # keep at most one compact example (never repeating both long examples), and link descriptively to /voice-typing-keyboard
+        for name, content in (("index.html", home_html), ("compare.html", compare_html)):
+            lowered = html.unescape(content).lower()
+            self.assertIn("finished text", lowered, f"Missing finished-text claim in {name}")
+            self.assertIn("instruction", lowered, f"Missing spoken instruction claim in {name}")
+            self.assertIn('href="/voice-typing-keyboard"', content)
+            both_present = (VERIFIED_VOICE_FORMAL in html.unescape(content)) and (VERIFIED_VOICE_HINDI in html.unescape(content))
+            self.assertFalse(both_present, f"Summary surface {name} must stay concise and not repeat both long voice examples")
+
+        # Accessible <details> FAQ disclosures preserved on /help and /voice-typing-keyboard, with lang="hi" on Devanagari output
+        self.assertGreaterEqual(len(re.findall(r"<details><summary>", help_html)), 11)
+        self.assertGreaterEqual(len(re.findall(r"<details><summary>", voice_html)), 4)
+        self.assertIn(f'<span lang="hi">{html.escape(build.VOICE_EX_HINDI_OUT)}</span>', help_html)
+        for ld_blob in re.findall(r'<script type="application/ld\+json">(.*?)</script>', help_html, flags=re.DOTALL):
+            self.assertNotIn("<span", ld_blob)
 
 
 class FastlaneMetadataTests(unittest.TestCase):
-    EXPECTED_LOCALES = ("en-GB", "en-US", "hi-IN", "te-IN", "ta-IN")
+    EXPECTED_LOCALES = ("en-GB", "en-US", "hi-IN", "id", "pt-BR", "ta-IN", "te-IN")
+    INDIAN_ENGLISH_LOCALES = ("en-GB", "en-US", "hi-IN", "ta-IN", "te-IN")
     ASO_PHRASES = (
         "english to hindi ai keyboard",
         "polite message rewrite keyboard",
@@ -558,7 +702,7 @@ class FastlaneMetadataTests(unittest.TestCase):
                 for match in email_re.findall(content):
                     self.assertTrue(match.endswith("@smartype.in"), f"Disallowed email {match} in {fpath}")
 
-        for locale in self.EXPECTED_LOCALES:
+        for locale in self.INDIAN_ENGLISH_LOCALES:
             with self.subTest(locale=locale):
                 locale_dir = os.path.join(FASTLANE_ANDROID_DIR, locale)
                 combined = ""
@@ -567,6 +711,53 @@ class FastlaneMetadataTests(unittest.TestCase):
                         combined += "\n" + fh.read().lower()
                 for phrase in self.ASO_PHRASES:
                     self.assertIn(phrase, combined, f"{locale} missing ASO phrase {phrase!r}")
+
+        for locale in self.EXPECTED_LOCALES:
+            with self.subTest(locale=locale):
+                full_path = os.path.join(FASTLANE_ANDROID_DIR, locale, "full_description.txt")
+                with open(full_path, encoding="utf-8") as fh:
+                    full_desc = fh.read()
+                self.assertIn("21", full_desc, f"{locale} must state 21 AI translation targets")
+                self.assertIn("50+", full_desc, f"{locale} must distinguish 50+ typing layouts")
+                self.assertNotRegex(full_desc, r"\b31\b", f"{locale} must not claim 31 translation languages")
+                self.assertNotRegex(full_desc, r"(?i)\bios\b", f"{locale} Play metadata must not mention iOS")
+                for qa_label in ("verified voice examples:", "contoh terverifikasi:", "exemplos verificados:"):
+                    self.assertNotIn(qa_label, full_desc.lower(), f"{locale} must not use QA label {qa_label!r}")
+                both_examples = (VERIFIED_VOICE_FORMAL in full_desc) and (VERIFIED_VOICE_HINDI in full_desc)
+                self.assertFalse(both_examples, f"{locale} Play listing must stay concise with at most 1 voice example")
+                if locale in ("hi-IN", "ta-IN", "te-IN"):
+                    self.assertIn(VERIFIED_VOICE_HINDI, full_desc, f"{locale} missing Hindi voice example")
+                    self.assertIn(build.VOICE_EX_HINDI_OUT, full_desc, f"{locale} missing Hindi voice output")
+                else:
+                    self.assertIn(VERIFIED_VOICE_FORMAL, full_desc, f"{locale} missing formal voice example")
+                    self.assertIn(build.VOICE_EX_FORMAL_OUT, full_desc, f"{locale} missing formal voice output")
+
+        backend_targets = load_backend_translation_targets()
+        for en_locale in ("en-US", "en-GB"):
+            with open(os.path.join(FASTLANE_ANDROID_DIR, en_locale, "full_description.txt"), encoding="utf-8") as fh:
+                en_full = fh.read()
+            self.assertIn("finished text", en_full.lower())
+            for lang in backend_targets:
+                self.assertIn(lang, en_full, f"{en_locale} missing translation target {lang}")
+
+        localized_21_targets = {
+            "id": (
+                "Inggris", "Spanyol", "Prancis", "Jerman", "Mandarin (Sederhana)", "Jepang", "Korea",
+                "Arab", "Portugis", "Rusia", "Italia", "Belanda", "Turki", "Polandia", "Swedia",
+                "Vietnam", "Thai", "Bahasa Indonesia", "Yunani", "Ibrani", "Hindi",
+            ),
+            "pt-BR": (
+                "Inglês", "Espanhol", "Francês", "Alemão", "Chinês (Simplificado)", "Japonês", "Coreano",
+                "Árabe", "Português", "Russo", "Italiano", "Holandês", "Turco", "Polonês", "Sueco",
+                "Vietnamita", "Tailandês", "Indonésio", "Grego", "Hebraico", "Hindi",
+            ),
+        }
+        for loc, targets in localized_21_targets.items():
+            self.assertEqual(len(targets), 21)
+            with open(os.path.join(FASTLANE_ANDROID_DIR, loc, "full_description.txt"), encoding="utf-8") as fh:
+                loc_full = fh.read()
+            for target_name in targets:
+                self.assertIn(target_name, loc_full, f"{loc} missing localized translation target {target_name!r}")
 
     def test_en_gb_default_store_graphics_match_design_assets(self):
         en_images = os.path.join(FASTLANE_ANDROID_DIR, "en-GB", "images")
@@ -828,6 +1019,144 @@ process.stdout.write(JSON.stringify({ afterTone, afterPreset, afterAr, afterHi, 
         self.assertTrue(res["emptyDisabled"])
         self.assertTrue(res["presetRestored"])
 
+    def test_dom_runtime_real_translator_and_voice_page_configs(self):
+        tools_js = os.path.join(TOOLS_DIR, "tools.js")
+        translator_cfg = re.search(
+            r'<script id="tool-data" type="application/json">(.*?)</script>',
+            build.ai_tone_translator(),
+            flags=re.DOTALL,
+        )
+        voice_cfg = re.search(
+            r'<script id="tool-data" type="application/json">(.*?)</script>',
+            build.voice_typing_keyboard(),
+            flags=re.DOTALL,
+        )
+        self.assertIsNotNone(translator_cfg)
+        self.assertIsNotNone(voice_cfg)
+        probe = r"""
+const [path, trRaw, voRaw] = process.argv.slice(1);
+function makeEl(tag, attrs = {}) {
+  const listeners = {};
+  const el = {
+    tagName: tag.toUpperCase(),
+    dataset: Object.assign({}, attrs.dataset || {}),
+    attributes: {},
+    children: [],
+    style: {},
+    className: "",
+    textContent: attrs.textContent || "",
+    value: attrs.value || "",
+    disabled: false,
+    hidden: false,
+    dir: "ltr",
+    lang: "en",
+    onclick: null,
+    parentNode: null,
+    classList: {
+      toggle(c, on) {
+        const parts = new Set(el.className.split(/\s+/).filter(Boolean));
+        if (on) parts.add(c); else parts.delete(c);
+        el.className = [...parts].join(" ");
+      }
+    },
+    setAttribute(k, v) { el.attributes[k] = String(v); },
+    getAttribute(k) { return el.attributes[k]; },
+    addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+    trigger(ev) {
+      if (ev === "click" && typeof el.onclick === "function") el.onclick();
+      (listeners[ev] || []).forEach((fn) => fn());
+    },
+    appendChild(ch) { ch.parentNode = el; el.children.push(ch); return ch; },
+    removeChild(ch) { el.children = el.children.filter((x) => x !== ch); ch.parentNode = null; },
+    remove() { if (el.parentNode) el.parentNode.removeChild(el); },
+    replaceChildren(...kids) {
+      el.children.forEach((c) => { c.parentNode = null; });
+      el.children = [];
+      kids.forEach((k) => el.appendChild(k));
+    },
+    contains(target) { return target === el || el.children.includes(target); },
+    focus() { global.document.activeElement = el; },
+    select() { global.document.activeElement = el; },
+  };
+  return el;
+}
+function ssrRow(items) {
+  const row = makeEl("div");
+  items.forEach((lbl) => row.appendChild(makeEl("button", { textContent: lbl })));
+  return row;
+}
+function mountPresets(cfg) {
+  const body = makeEl("body");
+  const root = makeEl("div", { dataset: { tool: "presets" } });
+  const g0 = (cfg.groups || [{ presets: cfg.presets || [] }])[0];
+  const p0 = (g0.presets || [{ tones: [] }])[0];
+  const map = {
+    "[data-group-row]": cfg.groups ? ssrRow(cfg.groups.map((g) => g.label)) : null,
+    "[data-preset-row]": ssrRow((g0.presets || []).map((p) => p.label)),
+    "[data-tone-row]": ssrRow((p0.tones || []).map((t) => t.name)),
+    "[data-mode-row]": null,
+    "[data-source]": makeEl("div"),
+    "[data-badge]": makeEl("span"),
+    "[data-output]": makeEl("p"),
+    "[data-sub]": makeEl("p"),
+    "[data-copy]": makeEl("button"),
+    "[data-copy-label]": makeEl("span", { textContent: "Copy" }),
+    "[data-notes-input]": null,
+  };
+  root.querySelector = (sel) => map[sel] || null;
+  const dataEl = makeEl("script", { textContent: JSON.stringify(cfg) });
+  global.document = {
+    readyState: "complete",
+    body,
+    activeElement: body,
+    createElement: (t) => makeEl(t),
+    querySelector: (sel) => (sel === "[data-tool]" ? root : null),
+    getElementById: (id) => (id === "tool-data" ? dataEl : null),
+    execCommand: () => true,
+  };
+  global.navigator = {};
+  delete require.cache[require.resolve(path)];
+  require(path);
+  return map;
+}
+const trCfg = JSON.parse(trRaw);
+const trMap = mountPresets(trCfg);
+const ptIdx = trCfg.groups.findIndex((g) => g.outLang === "pt");
+trMap["[data-group-row]"].children[ptIdx].trigger("click");
+const ptLang = trMap["[data-output]"].lang;
+const ptText = trMap["[data-output]"].textContent;
+const idIdx = trCfg.groups.findIndex((g) => g.outLang === "id");
+trMap["[data-group-row]"].children[idIdx].trigger("click");
+const idLang = trMap["[data-output]"].lang;
+const idText = trMap["[data-output]"].textContent;
+const frIdx = trCfg.groups.findIndex((g) => g.lang === "fr");
+trMap["[data-group-row]"].children[frIdx].trigger("click");
+const frPresetCount = trMap["[data-preset-row]"].children.length;
+
+const voCfg = JSON.parse(voRaw);
+const voMap = mountPresets(voCfg);
+const voPresets = voCfg.groups ? voCfg.groups[0].presets : voCfg.presets;
+const hiPresetIdx = voPresets.findIndex((p) => p.outLang === "hi" || (p.tones[0] && p.tones[0].lang === "hi"));
+voMap["[data-preset-row]"].children[hiPresetIdx].trigger("click");
+const voHiLang = voMap["[data-output]"].lang;
+const voHiText = voMap["[data-output]"].textContent;
+process.stdout.write(JSON.stringify({ ptLang, ptText, idLang, idText, frPresetCount, voHiLang, voHiText }));
+"""
+        proc = subprocess.run(
+            ["node", "-e", probe, tools_js, translator_cfg.group(1), voice_cfg.group(1)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        res = json.loads(proc.stdout)
+        self.assertEqual(res["ptLang"], "pt")
+        self.assertTrue(len(res["ptText"]) > 10)
+        self.assertEqual(res["idLang"], "id")
+        self.assertTrue(len(res["idText"]) > 10)
+        self.assertEqual(res["frPresetCount"], 1)
+        self.assertEqual(res["voHiLang"], "hi")
+        self.assertEqual(res["voHiText"], build.VOICE_EX_HINDI_OUT)
+
     def test_tools_js_and_css_are_purely_local_and_safe(self):
         tools_js = os.path.join(TOOLS_DIR, "tools.js")
         self.assertTrue(os.path.isfile(tools_js), "Missing web/tools/tools.js")
@@ -837,7 +1166,7 @@ process.stdout.write(JSON.stringify({ afterTone, afterPreset, afterAr, afterHi, 
             self.assertNotIn(forbidden, js_text)
         with open(os.path.join(TOOLS_DIR, "site.css"), encoding="utf-8") as css_fh:
             css_text = css_fh.read()
-        for selector in (".tool-card", ".tool-dock", ".tool-chip", ".tool-res", ".style-actions"):
+        for selector in (".tool-card", ".tool-dock", ".tool-chip", ".tool-res", ".style-actions", ".invite-code-box"):
             self.assertIn(selector, css_text)
         self.assertIn("overflow-wrap: anywhere", css_text)
 
@@ -1022,6 +1351,337 @@ process.stdout.write(JSON.stringify({
             },
         )
 
+    def test_invite_hash_query_referrer_copy_and_skip_link(self):
+        tools_js = os.path.join(TOOLS_DIR, "tools.js")
+        default_play = build.play_store_cta_url("invite")
+        probe = r"""
+const path = process.argv[1];
+const defaultPlay = process.argv[2];
+const {
+  parseInviteLocation,
+  buildInvitePlayUrl,
+  buildOpenInviteDeepLink,
+} = require(path);
+
+const unit = {
+  hashLower: parseInviteLocation("#c=k7p4m9x2", ""),
+  queryValid: parseInviteLocation("", "?c=K7P4M9X2"),
+  mainHashFallsBackToQuery: parseInviteLocation("#main", "?c=K7P4M9X2"),
+  hashWinsOverQuery: parseInviteLocation("#c=k7p4m9x2", "?c=BBBB2222"),
+  explicitBadHashOverridesQuery: parseInviteLocation("#c=BAD", "?c=BBBB2222"),
+  ignoresCredits: parseInviteLocation("#c=k7p4m9x2&credits=999", "?credits=999"),
+  rejectZero: parseInviteLocation("#c=K7P4M9X0", ""),
+  rejectOne: parseInviteLocation("#c=K7P4M9X1", ""),
+  rejectI: parseInviteLocation("#c=K7P4M9XI", ""),
+  rejectO: parseInviteLocation("#c=K7P4M9XO", ""),
+  rejectShort: parseInviteLocation("#c=K7P4M9X", ""),
+  rejectLong: parseInviteLocation("#c=K7P4M9X22", ""),
+  rejectXss: parseInviteLocation("#c=%3Cscript%3Ealert(1)%3C%2Fscript%3E", ""),
+  rejectEmptyHash: parseInviteLocation("#", ""),
+  playUrlValid: buildInvitePlayUrl("k7p4m9x2", defaultPlay),
+  playUrlInvalid: buildInvitePlayUrl("BAD", defaultPlay),
+  deepLinkValid: buildOpenInviteDeepLink("k7p4m9x2"),
+  deepLinkInvalid: buildOpenInviteDeepLink("<script>alert(1)</script>"),
+};
+
+function makeNode(tag, attrs = {}) {
+  const listeners = {};
+  const el = {
+    tagName: tag.toUpperCase(),
+    dataset: Object.assign({}, attrs.dataset || {}),
+    attributes: attrs.href ? { href: String(attrs.href) } : {},
+    children: [],
+    style: {},
+    textContent: attrs.textContent || "",
+    href: attrs.href || "",
+    hidden: Boolean(attrs.hidden),
+    disabled: false,
+    scrolled: false,
+    hasAttribute(k) { return Object.prototype.hasOwnProperty.call(el.attributes, k); },
+    addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+    trigger(ev, eventObj = {}) { (listeners[ev] || []).forEach((fn) => fn(eventObj)); },
+    setAttribute(k, v) { el.attributes[k] = String(v); if (k === "href") el.href = String(v); },
+    getAttribute(k) { return el.attributes[k]; },
+    appendChild(ch) { ch.children = ch.children || []; el.children.push(ch); return ch; },
+    remove() {},
+    focus() { if (global.document) global.document.activeElement = el; },
+    scrollIntoView() { el.scrolled = true; },
+    select() {},
+  };
+  return el;
+}
+
+function runInvite(hash, search, clipboardMode) {
+  const root = makeNode("div", { dataset: { tool: "invite" } });
+  const skipEl = makeNode("a", { href: "#main" });
+  const mainEl = makeNode("main");
+  const headerPlay = makeNode("a", { href: defaultPlay });
+  const menuPlay = makeNode("a", { href: defaultPlay });
+  const dockPlay = makeNode("a", { href: defaultPlay });
+  const stripPlay = makeNode("a", { href: defaultPlay });
+  const allPlayLinks = [headerPlay, menuPlay, dockPlay, stripPlay];
+  const map = {
+    "[data-invite-valid]": makeNode("div", { hidden: true }),
+    "[data-invite-fallback]": makeNode("div", { hidden: false }),
+    "[data-invite-code]": makeNode("code", { textContent: "--------" }),
+    "[data-copy-invite-code]": makeNode("button"),
+    "[data-copy-label]": makeNode("span", { textContent: "Copy code" }),
+    "[data-invite-play]": dockPlay,
+    "[data-open-invite]": makeNode("a", { href: "ui://smartype/invite" }),
+  };
+  root.querySelector = (sel) => map[sel] || null;
+  const winListeners = {};
+  global.window = {
+    location: { hash, search },
+    addEventListener: (ev, fn) => { winListeners[ev] = fn; },
+  };
+  let execCalls = 0;
+  let execResult = true;
+  global.document = {
+    readyState: "complete",
+    body: makeNode("body"),
+    activeElement: null,
+    createElement: (t) => makeNode(t),
+    querySelector: (sel) => {
+      if (sel === "[data-tool]") return root;
+      if (sel === 'a.skip[href="#main"]') return skipEl;
+      return null;
+    },
+    querySelectorAll: (sel) => {
+      if (sel === 'a[href^="https://play.google.com/store/apps/details?id=bha.keys.smartype"]') return allPlayLinks;
+      return [];
+    },
+    getElementById: (id) => (id === "main" ? mainEl : null),
+    execCommand: () => { execCalls += 1; return execResult; },
+  };
+  Object.defineProperty(global, "navigator", {
+    value: Array.isArray(clipboardMode)
+      ? { clipboard: { writeText: (txt) => { clipboardMode.push(txt); return Promise.resolve(); } } }
+      : clipboardMode === "reject"
+      ? { clipboard: { writeText: () => Promise.reject(new Error("denied")) } }
+      : {},
+    configurable: true,
+    writable: true,
+  });
+  delete require.cache[require.resolve(path)];
+  require(path);
+  return {
+    map,
+    allPlayLinks,
+    winListeners,
+    win: global.window,
+    skipEl,
+    mainEl,
+    doc: global.document,
+    getExecCalls: () => execCalls,
+    setExecResult: (val) => { execResult = val; },
+  };
+}
+
+(async () => {
+  const copied = [];
+  const validScene = runInvite("#c=k7p4m9x2&credits=999", "", copied);
+  validScene.map["[data-copy-invite-code]"].trigger("click");
+  await Promise.resolve();
+  const afterCopyLabel = validScene.map["[data-copy-label]"].textContent;
+
+  const rejectScene = runInvite("#c=K7P4M9X2", "", "reject");
+  rejectScene.map["[data-copy-invite-code]"].trigger("click");
+  await Promise.resolve();
+  await Promise.resolve();
+  const rejectFallback = {
+    execCallsAfterSuccess: rejectScene.getExecCalls(),
+    labelAfterSuccess: rejectScene.map["[data-copy-label]"].textContent,
+  };
+  rejectScene.map["[data-copy-label]"].textContent = "Copy code";
+  rejectScene.setExecResult(false);
+  rejectScene.map["[data-copy-invite-code]"].trigger("click");
+  await Promise.resolve();
+  await Promise.resolve();
+  rejectFallback.execCallsAfterFail = rejectScene.getExecCalls();
+  rejectFallback.labelAfterFail = rejectScene.map["[data-copy-label]"].textContent;
+
+  const queryScene = runInvite("", "?c=K7P4M9X2");
+  const invalidScene = runInvite("#c=%3Cscript%3Ealert(1)%3C%2Fscript%3E&credits=999", "");
+
+  const skipScene = runInvite("#c=K7P4M9X2", "");
+  const skipEv = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+  skipScene.skipEl.trigger("click", skipEv);
+  if (!skipEv.defaultPrevented) {
+    skipScene.win.location.hash = "#main";
+    if (skipScene.winListeners.hashchange) skipScene.winListeners.hashchange();
+  }
+  const afterSkip = {
+    defaultPrevented: skipEv.defaultPrevented,
+    hash: skipScene.win.location.hash,
+    focusedMain: skipScene.doc.activeElement === skipScene.mainEl,
+    tabIndex: skipScene.mainEl.getAttribute("tabindex"),
+    scrolled: skipScene.mainEl.scrolled,
+    validShown: !skipScene.map["[data-invite-valid]"].hidden && skipScene.map["[data-invite-fallback]"].hidden,
+  };
+
+  const hashCopied = [];
+  const hashScene = runInvite("#c=K7P4M9X2", "", hashCopied);
+  hashScene.map["[data-copy-invite-code]"].trigger("click");
+  await Promise.resolve();
+  hashScene.win.location.hash = "#c=w3r8t6y4";
+  hashScene.winListeners.hashchange();
+  const afterSecondHash = {
+    code: hashScene.map["[data-invite-code]"].textContent,
+    allPlayHrefs: hashScene.allPlayLinks.map((a) => a.href),
+    openHref: hashScene.map["[data-open-invite]"].href,
+    validShown: !hashScene.map["[data-invite-valid]"].hidden && hashScene.map["[data-invite-fallback]"].hidden,
+    copyLabelReset: hashScene.map["[data-copy-label]"].textContent,
+  };
+  hashScene.win.location.hash = "#c=INVALID0";
+  hashScene.winListeners.hashchange();
+  const afterInvalidHash = {
+    code: hashScene.map["[data-invite-code]"].textContent,
+    allPlayHrefs: hashScene.allPlayLinks.map((a) => a.href),
+    openHref: hashScene.map["[data-open-invite]"].href,
+    fallbackShown: hashScene.map["[data-invite-valid]"].hidden && !hashScene.map["[data-invite-fallback]"].hidden,
+    copyDisabled: Boolean(hashScene.map["[data-copy-invite-code]"].disabled),
+  };
+  hashScene.win.location.hash = "#c=m3n4p5q6";
+  hashScene.winListeners.hashchange();
+  hashScene.map["[data-copy-invite-code]"].trigger("click");
+  await Promise.resolve();
+  const afterRecoveredHash = {
+    code: hashScene.map["[data-invite-code]"].textContent,
+    copyDisabled: Boolean(hashScene.map["[data-copy-invite-code]"].disabled),
+    copied: hashCopied,
+  };
+
+  process.stdout.write(JSON.stringify({
+    unit,
+    validDom: {
+      validShown: !validScene.map["[data-invite-valid]"].hidden && validScene.map["[data-invite-fallback]"].hidden,
+      code: validScene.map["[data-invite-code]"].textContent,
+      allPlayHrefs: validScene.allPlayLinks.map((a) => a.href),
+      openHref: validScene.map["[data-open-invite]"].href,
+      copied,
+      afterCopyLabel,
+    },
+    rejectFallback,
+    queryDom: {
+      validShown: !queryScene.map["[data-invite-valid]"].hidden && queryScene.map["[data-invite-fallback]"].hidden,
+      code: queryScene.map["[data-invite-code]"].textContent,
+      allPlayHrefs: queryScene.allPlayLinks.map((a) => a.href),
+    },
+    invalidDom: {
+      fallbackShown: invalidScene.map["[data-invite-valid]"].hidden && !invalidScene.map["[data-invite-fallback]"].hidden,
+      allPlayHrefs: invalidScene.allPlayLinks.map((a) => a.href),
+      openHref: invalidScene.map["[data-open-invite]"].href,
+      code: invalidScene.map["[data-invite-code]"].textContent,
+    },
+    afterSkip,
+    afterSecondHash,
+    afterInvalidHash,
+    afterRecoveredHash,
+  }));
+})();
+"""
+        proc = subprocess.run(["node", "-e", probe, tools_js, default_play], check=True, capture_output=True, text=True)
+        res = json.loads(proc.stdout)
+        expected_ref_play = (
+            "https://play.google.com/store/apps/details?id=bha.keys.smartype"
+            "&referrer=utm_source%3Din_app_referral%26utm_medium%3Dshare_sheet%26st_ref%3DK7P4M9X2"
+        )
+        self.assertEqual(res["unit"]["hashLower"], {"valid": True, "code": "K7P4M9X2"})
+        self.assertEqual(res["unit"]["queryValid"], {"valid": True, "code": "K7P4M9X2"})
+        self.assertEqual(res["unit"]["mainHashFallsBackToQuery"], {"valid": True, "code": "K7P4M9X2"})
+        self.assertEqual(res["unit"]["hashWinsOverQuery"], {"valid": True, "code": "K7P4M9X2"})
+        self.assertEqual(res["unit"]["explicitBadHashOverridesQuery"], {"valid": False, "code": ""})
+        self.assertEqual(res["unit"]["ignoresCredits"], {"valid": True, "code": "K7P4M9X2"})
+        for bad_key in ("rejectZero", "rejectOne", "rejectI", "rejectO", "rejectShort", "rejectLong", "rejectXss", "rejectEmptyHash"):
+            self.assertEqual(res["unit"][bad_key], {"valid": False, "code": ""}, bad_key)
+        self.assertEqual(res["unit"]["playUrlValid"], expected_ref_play)
+        self.assertNotIn("%25", res["unit"]["playUrlValid"])
+        self.assertEqual(res["unit"]["playUrlInvalid"], default_play)
+        self.assertEqual(res["unit"]["deepLinkValid"], "ui://smartype/invite?code=K7P4M9X2")
+        self.assertEqual(res["unit"]["deepLinkInvalid"], "ui://smartype/invite")
+
+        self.assertEqual(
+            res["validDom"],
+            {
+                "validShown": True,
+                "code": "K7P4M9X2",
+                "allPlayHrefs": [expected_ref_play] * 4,
+                "openHref": "ui://smartype/invite?code=K7P4M9X2",
+                "copied": ["K7P4M9X2"],
+                "afterCopyLabel": "Copied",
+            },
+        )
+        self.assertEqual(
+            res["rejectFallback"],
+            {
+                "execCallsAfterSuccess": 1,
+                "labelAfterSuccess": "Copied",
+                "execCallsAfterFail": 2,
+                "labelAfterFail": "Copy code",
+            },
+        )
+        self.assertEqual(
+            res["queryDom"],
+            {
+                "validShown": True,
+                "code": "K7P4M9X2",
+                "allPlayHrefs": [expected_ref_play] * 4,
+            },
+        )
+        self.assertEqual(
+            res["invalidDom"],
+            {
+                "fallbackShown": True,
+                "allPlayHrefs": [default_play] * 4,
+                "openHref": "ui://smartype/invite",
+                "code": "--------",
+            },
+        )
+        self.assertEqual(
+            res["afterSkip"],
+            {
+                "defaultPrevented": True,
+                "hash": "#c=K7P4M9X2",
+                "focusedMain": True,
+                "tabIndex": "-1",
+                "scrolled": True,
+                "validShown": True,
+            },
+        )
+        expected_second_play = (
+            "https://play.google.com/store/apps/details?id=bha.keys.smartype"
+            "&referrer=utm_source%3Din_app_referral%26utm_medium%3Dshare_sheet%26st_ref%3DW3R8T6Y4"
+        )
+        self.assertEqual(
+            res["afterSecondHash"],
+            {
+                "code": "W3R8T6Y4",
+                "allPlayHrefs": [expected_second_play] * 4,
+                "openHref": "ui://smartype/invite?code=W3R8T6Y4",
+                "validShown": True,
+                "copyLabelReset": "Copy code",
+            },
+        )
+        self.assertEqual(
+            res["afterInvalidHash"],
+            {
+                "code": "--------",
+                "allPlayHrefs": [default_play] * 4,
+                "openHref": "ui://smartype/invite",
+                "fallbackShown": True,
+                "copyDisabled": True,
+            },
+        )
+        self.assertEqual(
+            res["afterRecoveredHash"],
+            {
+                "code": "M3N4P5Q6",
+                "copyDisabled": False,
+                "copied": ["K7P4M9X2", "M3N4P5Q6"],
+            },
+        )
+
 
 class WebMicroToolsTests(unittest.TestCase):
     def _assert_common_tool_contract(self, slug, html_text):
@@ -1052,11 +1712,20 @@ class WebMicroToolsTests(unittest.TestCase):
         payload = self._assert_common_tool_contract("ai-tone-translator", html_text)
         self.assertIn("English-to-Hindi", html_text)
         group_labels = [g["label"] for g in payload["groups"]]
-        for expected_pair in ("English → Hindi", "English → Spanish", "Arabic → English", "French → English"):
+        for expected_pair in (
+            "English → Hindi",
+            "English → Portuguese",
+            "English → Indonesian",
+            "English → Spanish",
+            "Arabic → English",
+            "French → English",
+        ):
             self.assertTrue(
                 any(expected_pair in label for label in group_labels),
                 f"Missing {expected_pair} in {group_labels}",
             )
+        for unshipped_pair in ("Telugu", "Tamil"):
+            self.assertFalse(any(unshipped_pair in label for label in group_labels))
         arabic_group = next(g for g in payload["groups"] if "Arabic → English" in g["label"])
         self.assertEqual(arabic_group.get("dir"), "rtl")
         self.assertEqual(arabic_group.get("lang"), "ar")
@@ -1065,36 +1734,33 @@ class WebMicroToolsTests(unittest.TestCase):
         self.assertEqual(hindi_group.get("outLang"), "hi")
         self.assertIn('data-output lang="hi"', html_text)
         self.assertIn('role="group" aria-label="1. Choose a language pair"', html_text)
-        self.assertIn("31", html_text)
+        self.assertIn("21 languages", html_text)
+        self.assertNotRegex(html_text, r"\b31(?:\s+|[-\s])(?:language|translation)")
 
-    def test_ai_tone_translator_includes_telugu_and_tamil_presets(self):
+    def test_ai_tone_translator_includes_portuguese_and_indonesian_presets(self):
         html_text = build.ai_tone_translator()
         payload = self._assert_common_tool_contract("ai-tone-translator", html_text)
         groups_by_label = {g["label"]: g for g in payload["groups"]}
-        self.assertIn("English → Telugu (తెలుగు)", groups_by_label)
-        self.assertIn("English → Tamil (தமிழ்)", groups_by_label)
+        self.assertIn("English → Portuguese (Português)", groups_by_label)
+        self.assertIn("English → Indonesian (Bahasa Indonesia)", groups_by_label)
 
-        telugu_group = groups_by_label["English → Telugu (తెలుగు)"]
-        self.assertEqual(telugu_group.get("outLang"), "te")
-        self.assertGreaterEqual(len(telugu_group["presets"]), 2)
-        for preset in telugu_group["presets"]:
+        pt_group = groups_by_label["English → Portuguese (Português)"]
+        self.assertEqual(pt_group.get("outLang"), "pt")
+        self.assertGreaterEqual(len(pt_group["presets"]), 2)
+        for preset in pt_group["presets"]:
             tone_names = [t["name"] for t in preset["tones"]]
             self.assertTrue(any("Polite" in n for n in tone_names), f"Missing Polite in {tone_names}")
             self.assertTrue(any("Casual" in n for n in tone_names), f"Missing Casual in {tone_names}")
-            for tone in preset["tones"]:
-                self.assertRegex(tone["out"], r"[\u0C00-\u0C7F]", f"Expected Telugu script in {tone['out']!r}")
 
-        tamil_group = groups_by_label["English → Tamil (தமிழ்)"]
-        self.assertEqual(tamil_group.get("outLang"), "ta")
-        self.assertGreaterEqual(len(tamil_group["presets"]), 2)
-        for preset in tamil_group["presets"]:
+        id_group = groups_by_label["English → Indonesian (Bahasa Indonesia)"]
+        self.assertEqual(id_group.get("outLang"), "id")
+        self.assertGreaterEqual(len(id_group["presets"]), 2)
+        for preset in id_group["presets"]:
             tone_names = [t["name"] for t in preset["tones"]]
             self.assertTrue(any("Polite" in n for n in tone_names), f"Missing Polite in {tone_names}")
             self.assertTrue(any("Casual" in n for n in tone_names), f"Missing Casual in {tone_names}")
-            for tone in preset["tones"]:
-                self.assertRegex(tone["out"], r"[\u0B80-\u0BFF]", f"Expected Tamil script in {tone['out']!r}")
 
-    def test_voice_typing_keyboard_page_covers_60s_31_languages_and_privacy(self):
+    def test_voice_typing_keyboard_page_covers_60s_spoken_instructions_21_languages_and_privacy(self):
         self.assertTrue(hasattr(build, "voice_typing_keyboard"), "Missing voice_typing_keyboard() in build.py")
         html_text = build.voice_typing_keyboard()
         payload = self._assert_common_tool_contract("voice-typing-keyboard", html_text)
@@ -1104,14 +1770,16 @@ class WebMicroToolsTests(unittest.TestCase):
         self.assertIn("voice typing", html_text.lower())
         for term in (
             "60",
-            "31",
-            "11",
+            "21",
+            "50+",
+            "finished text",
             "password",
             "incognito",
             "system voice input",
             "utm_campaign%3Dvoice-typing-keyboard",
         ):
             self.assertIn(term, html_text)
+        self.assertNotRegex(html_text, r"\b31(?:\s+|[-\s])(?:language|translation)")
         lowered = html_text.lower()
         self.assertTrue("do not store" in lowered or "not stored" in lowered)
         self.assertIn("train models", lowered)
@@ -1123,12 +1791,15 @@ class WebMicroToolsTests(unittest.TestCase):
             self.assertNotIn(wrong_on_device_claim, lowered)
 
         groups = payload.get("groups") or [{"presets": payload.get("presets", [])}]
+        all_raws = [p.get("raw", "") for g in groups for p in g.get("presets", [])]
+        self.assertIn(VERIFIED_VOICE_FORMAL, all_raws)
+        self.assertIn(VERIFIED_VOICE_HINDI, all_raws)
         all_outputs = " ".join(
             t["out"] for g in groups for p in g.get("presets", []) for t in p.get("tones", [])
         )
         self.assertRegex(all_outputs, r"[\u0900-\u097F]", "Expected Devanagari Hindi voice output")
-        self.assertRegex(all_outputs, r"[\u0C00-\u0C7F]", "Expected Telugu voice output")
-        self.assertRegex(all_outputs, r"[\u0B80-\u0BFF]", "Expected Tamil voice output")
+        self.assertNotRegex(all_outputs, r"[\u0C00-\u0C7F]", "Must not claim Telugu AI voice translation")
+        self.assertNotRegex(all_outputs, r"[\u0B80-\u0BFF]", "Must not claim Tamil AI voice translation")
 
         for cross_page in (build.home(), build.compare(), build.languages_page(), build.ai_tone_translator()):
             self.assertIn('href="/voice-typing-keyboard"', cross_page)
@@ -1163,6 +1834,47 @@ class WebMicroToolsTests(unittest.TestCase):
         self.assertNotIn("up to 20 custom styles", html_text.lower())
         for unshipped in ("friendly", "concise", "emoji search", "smartype pro"):
             self.assertNotIn(unshipped, html_text.lower())
+
+    def test_invite_preview_page_is_value_neutral_noindex_and_accessible(self):
+        html_text = build.invite_preview()
+        self.assertIn('<meta name="robots" content="noindex,nofollow">', html_text)
+        self.assertIn('<meta name="referrer" content="no-referrer">', html_text)
+        self.assertNotIn('<link rel="canonical"', html_text)
+        self.assertNotIn("hreflang=", html_text)
+        self.assertNotIn('property="og:url"', html_text)
+        self.assertNotIn("BreadcrumbList", html_text)
+        self.assertNotIn("aria-disabled", html_text.lower())
+        self.assertIn("tools.js", html_text)
+        for hook in (
+            'data-tool="invite"',
+            "data-invite-valid",
+            "data-invite-fallback",
+            "data-invite-code",
+            "data-copy-invite-code",
+            "data-copy-label",
+            "data-invite-play",
+            "data-open-invite",
+        ):
+            self.assertIn(hook, html_text)
+        self.assertIn("ui://smartype/invite", html_text)
+        expected_play = html.escape(build.play_store_cta_url("invite"), quote=True)
+        self.assertIn(f'href="{expected_play}" data-invite-play', html_text)
+        self.assertRegex(
+            html_text,
+            re.compile(r'<div aria-live="polite">\s*<div[^>]*data-invite-valid[^>]*hidden>.*<div[^>]*data-invite-fallback[^>]*>', re.DOTALL),
+        )
+        body_no_svg = re.sub(r"<head>.*?</head>", " ", html_text, flags=re.DOTALL)
+        body_no_svg = re.sub(r"<svg\b.*?</svg>", " ", body_no_svg, flags=re.DOTALL)
+        visible_text = re.sub(r"<[^>]+>", " ", body_no_svg)
+        self.assertNotIn("50", visible_text)
+        invite_llms_line = next(line for line in build.llms_txt().splitlines() if "https://smartype.in/invite" in line)
+        self.assertNotIn("50", invite_llms_line)
+        for unshipped in ("friendly", "concise", "emoji search", "smartype pro"):
+            self.assertNotIn(unshipped, html_text.lower())
+        with open(os.path.join(REPO_DIR, "web", "tools", "site.css"), encoding="utf-8") as fh:
+            css_text = fh.read()
+        self.assertIn(".page-wide .style-name", css_text)
+        self.assertIn(".style-actions .btn { padding: 10px 20px;", css_text)
 
 
 if __name__ == "__main__":

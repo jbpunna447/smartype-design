@@ -20,14 +20,23 @@ E = html.escape
 SUPPORT = "contact@smartype.in"
 PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=bha.keys.smartype"
 YEAR = 2026
-UPDATED = "2026-11-21"
+UPDATED = "2026-12-03"
 SITE = "https://smartype.in"
-INDIAN_TRANSLATE = ["Hindi", "Telugu", "Tamil", "Kannada", "Malayalam", "Marathi", "Bengali", "Gujarati", "Punjabi", "Odia", "Urdu"]
-OTHER_TRANSLATE = ["English", "Arabic", "Chinese (Simplified)", "Dutch", "French", "German", "Greek", "Hebrew", "Indonesian", "Italian", "Japanese",
-                   "Korean", "Polish", "Portuguese", "Russian", "Spanish", "Swedish", "Thai", "Turkish", "Vietnamese"]
-TRANSLATE_FAQ = ("31 languages: " + ", ".join(INDIAN_TRANSLATE) + ", and " + ", ".join(OTHER_TRANSLATE[:-1]) + " and " + OTHER_TRANSLATE[-1]
-                 + ". It detects the language you wrote in, so there is nothing to set first.")
-LLMS_TRANSLATE = ", ".join(INDIAN_TRANSLATE + OTHER_TRANSLATE)
+SHIPPED_TRANSLATE = [
+    "English", "Spanish", "French", "German", "Chinese (Simplified)", "Japanese", "Korean",
+    "Arabic", "Portuguese", "Russian", "Italian", "Dutch", "Turkish", "Polish", "Swedish",
+    "Vietnamese", "Thai", "Indonesian", "Greek", "Hebrew", "Hindi",
+]
+SHIPPED_TRANSLATE_PROSE = ", ".join(SHIPPED_TRANSLATE[:-1]) + ", and " + SHIPPED_TRANSLATE[-1]
+TRANSLATE_FAQ = (
+    f"21 languages: {SHIPPED_TRANSLATE_PROSE}. It detects the language you wrote in, so there is nothing to set first. "
+    "Typing layouts are separate: SmarType includes 50+ global and Indian keyboard layouts."
+)
+LLMS_TRANSLATE = ", ".join(SHIPPED_TRANSLATE)
+VOICE_EX_FORMAL_IN = "Tell the team I need the updated figures by Friday. Make it formal."
+VOICE_EX_FORMAL_OUT = "Please provide the updated figures by Friday."
+VOICE_EX_HINDI_IN = "The meeting starts at ten. Write it in Hindi."
+VOICE_EX_HINDI_OUT = "बैठक दस बजे शुरू होती है।"
 ILLUSTRATIONS = ["art_welcome", "art_signin", "art_ai", "art_premium", "art_empty_languages", "art_empty_notes", "art_done"]
 
 
@@ -147,7 +156,7 @@ VERCEL_ANALYTICS = (
     '<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};'
     'window.va("beforeSend",function(e){try{if(!e||typeof e.url!=="string")return null;'
     'var u=new URL(e.url,location.origin);u.hash="";var p=u.pathname.replace(/\\/+$/,"");'
-    'if(p==="/custom-style"||p==="/custom-style.html"){u.search=""}'
+    'if(p==="/custom-style"||p==="/custom-style.html"||p==="/invite"||p==="/invite.html"){u.search=""}'
     'else{Array.from(u.searchParams.keys()).forEach(function(k){if(k.indexOf("utm_")!==0)u.searchParams.delete(k)})}'
     'return Object.assign({},e,{url:u.toString()})}catch(_){return null}});</script>'
     '<script defer src="/_vercel/insights/script.js"></script>'
@@ -192,10 +201,12 @@ def page(name, title, description, body, extra="", schema=None):
         where = '<meta name="robots" content="noindex">'
     elif name == "custom-style.html":
         where = '<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">'
+    elif name == "invite.html":
+        where = '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">'
     else:
         where = (f'<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"><link rel="canonical" href="{url}">'
                  f'<link rel="alternate" hreflang="en" href="{url}"><link rel="alternate" hreflang="x-default" href="{url}"><meta property="og:url" content="{url}">')
-    if schema is None and name not in ("index.html", "404.html", "custom-style.html"):
+    if schema is None and name not in ("index.html", "404.html", "custom-style.html", "invite.html"):
         schema = [crumbs(name, title.split(" · ")[0])]
     jsonld = ld(*schema) if schema else ""
     return f"""<!doctype html>
@@ -219,7 +230,7 @@ def page(name, title, description, body, extra="", schema=None):
 <main id="main">{body}</main>
 <footer class="foot"><div class="wrap foot-in">
 <div>{lockup(26)}<p>The Android keyboard that helps you type, speak and get it right.</p></div>
-<nav class="foot-links" aria-label="Footer"><div><h2>Product</h2><a href="/languages">Indian languages</a><a href="/compare">Compare</a><a href="/help">Help</a><a href="/contact">Contact</a></div><div><h2>Free tools</h2><a href="/voice-typing-keyboard">Voice typing keyboard</a><a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a><a href="/ai-tone-translator">AI tone translator</a><a href="/rough-notes-to-neat-list">Rough notes to neat list</a></div><div><h2>Privacy &amp; legal</h2><a href="/privacy-architecture">Privacy architecture</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></div></nav>
+<nav class="foot-links" aria-label="Footer"><div><h2>Product</h2><a href="/languages">Languages</a><a href="/compare">Compare</a><a href="/help">Help</a><a href="/contact">Contact</a></div><div><h2>Free tools</h2><a href="/voice-typing-keyboard">Voice typing keyboard</a><a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a><a href="/ai-tone-translator">AI tone translator</a><a href="/rough-notes-to-neat-list">Rough notes to neat list</a></div><div><h2>Privacy &amp; legal</h2><a href="/privacy-architecture">Privacy architecture</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></div></nav>
 <p class="copy">© {YEAR} SmarType</p></div></footer><script src="{ver("site.js")}" defer></script>{extra}</body></html>
 """
 
@@ -263,12 +274,12 @@ def keyboard():
             '<div class="ime-sugg"><span>adress</span><span class="b">address</span><span>addresses</span></div>'
             '<div class="ime-keys">' + "".join(f'<div class="krow">{r}</div>' for r in rows) + "</div>"
             + panel("fix", "Rewrite", [("Grammar fix", ""), ("Professional", ""), ("Casual", ""), ("Polite", "")], "Grammar fix", FIXED)
-            + panel("tr", "Translate", [("हिन्दी", "hi"), ("తెలుగు", "te"), ("தமிழ்", "ta"), ("বাংলা", "bn")], "Hindi", HINDI, "hi")
+            + panel("tr", "Translate", [("हिन्दी", "hi"), ("Español", "es"), ("Português", "pt"), ("Indonesia", "id")], "Hindi", HINDI, "hi")
             + "</div>")
 
 
-HOME_DESC = ("Free AI keyboard for Android: fix grammar and tone in one tap, translate English to Hindi, Telugu, Tamil "
-             "and 28 more languages, and voice type with punctuation. Private by default.")
+HOME_DESC = ("Free AI keyboard for Android: fix grammar and tone in one tap, type across 50+ global and Indian layouts, "
+             "translate into 21 languages, and speak editing, tone, or translation instructions for finished text. Private by default.")
 
 
 def home():
@@ -281,11 +292,11 @@ def home():
         ("Fix", "Tap the spark. Grammar, spelling and tone are fixed right where you type.", "spark",
          '<span class="diff"><s>u</s><b>you</b></span><span class="diff"><s>adress</s><b>address</b></span>'
          '<span class="diff"><s>great,</s><b>Great!</b></span>'),
-        ("Translate", "Send it in Hindi, Telugu, Tamil, Bengali and 27 more languages. Add the ones you use and they stay one tap away.", "translate",
+        ("Translate", "Translate into 21 languages, separate from 50+ typing layouts. Pin the ones you use one tap away.", "translate",
          '<span class="tag">English</span>' + icon("chevron_right", "ic sm") + '<span class="tag on" lang="hi">हिन्दी</span>'
-         '<span class="tag" lang="te">తెలుగు</span><span class="tag" lang="ta">தமிழ்</span>'),
-        ("Speak", "Or just say it. Tap the mic and speak for up to a minute; pausing to think won't stop it. Tap Check for clean, punctuated text.", "mic",
-         '<span class="tag on"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span>Clean text on Check</span>'),
+         '<span class="tag" lang="es">Español</span><span class="tag" lang="pt">Português</span>'),
+        ("Speak", "Speak up to 60 seconds, add an editing, tone, or translation instruction, and get only the finished text.", "mic",
+         '<span class="diff"><s>“… Make it formal.”</s><b>“Please provide the updated figures…”</b></span>'),
     ]
     acc = "".join(
         f'<li class="acc-item{" on" if i == 0 else ""}" data-step="{i}"><div class="acc-bar" aria-hidden="true"><i class="acc-fill"></i></div>'
@@ -318,7 +329,7 @@ def home():
         ("c-clip", "content_paste", "Copied it?<br><em>Paste in one tap.</em>", "Recent and pinned clips sit right above your keys, and stay on your phone.",
          '<div class="mini"><div class="clip pin">Office Wi-Fi: Lake-5G ' + icon("keep", "ic sm") + '</div><div class="clip">Order #48213 confirmed for Friday</div>'
          '<div class="clip">maps.app/meet-point</div></div>'),
-        ("c-langs", "language", "Your languages,<br><em>one key apart.</em>", "Type in English, Hindi, Telugu, Tamil, Bengali and more. Add a language and English stays with it, so the globe key switches between them.",
+        ("c-langs", "language", "Your languages,<br><em>one key apart.</em>", "Type across 50+ global and Indian layouts—including English, Hindi, Telugu, Tamil, Bengali, and Urdu—separate from 21-language AI translation. Add a language and the globe key switches with English.",
          '<div class="mini hello"><div class="hello-card" aria-hidden="true"><span class="hello-word">Hello</span><i class="caret dc"></i></div>'
          f'<div class="hello-foot"><span class="globe" aria-hidden="true">{icon("language")}</span><ul class="lang-names">{lang_names}</ul></div></div>'),
     ]
@@ -354,7 +365,8 @@ def home():
 
 <section class="story" id="how"><div class="glow g-story" data-depth=".3"></div>
 <div class="wrap story-head"><p class="kicker" data-reveal>How it works</p><h2 data-type>Watch it <em>work.</em></h2></div>
-<div class="wrap story-in"><ol class="accordion">{acc}</ol><div class="story-stage">{phone}</div></div></section>
+<div class="wrap story-in"><ol class="accordion">{acc}</ol><div class="story-stage">{phone}</div></div>
+<div class="wrap"><p class="doc-inline" data-reveal><a href="/languages">Compare 50+ typing layouts and 21 translation languages</a> · <a href="/voice-typing-keyboard">Try 60-second spoken voice instructions</a></p></div></section>
 
 <section class="tone" id="styles"><div class="glow g-tone" data-depth=".2"></div>
 <div class="wrap"><p class="kicker" data-reveal>Styles</p><h2 data-type>Say it <em>your way.</em></h2>
@@ -390,8 +402,10 @@ def home():
            "url": SITE + "/", "downloadUrl": PLAY_STORE_URL, "installUrl": PLAY_STORE_URL, "image": SITE + "/assets/og.png",
            "description": HOME_DESC, "inLanguage": "en", "isAccessibleForFree": True, "publisher": {"@id": SITE + "/#org"},
            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"},
-           "featureList": ["One-tap grammar fix and 22 rewrite styles", "AI translation into 31 languages, including " + ", ".join(INDIAN_TRANSLATE),
-                           "AI voice typing with punctuation, up to 60 seconds", "Typing in English and Indian languages with a globe key",
+           "featureList": ["One-tap grammar fix and 22 rewrite styles",
+                           "AI translation into 21 languages, separate from 50+ global and Indian typing layouts",
+                           "60-second AI voice typing: speak editing, tone, or translation instructions and get only the finished text",
+                           "Typing across 50+ global and Indian layouts—including English, Hindi, Telugu, Tamil, Bengali, and Urdu—with a globe key",
                            "Quick Notes and clipboard on your phone", "AI, voice and learning off in password fields"]}
     org = {"@type": "Organization", "@id": SITE + "/#org", "name": "SmarType", "url": SITE + "/", "logo": SITE + "/assets/apple-touch-icon.png",
            "email": SUPPORT, "sameAs": [PLAY_STORE_URL]}
@@ -474,11 +488,13 @@ FAQ = [
         ("Why doesn't AI work in password fields?", "On purpose: SmarType never sends or learns anything typed in a password field."),
     ]),
     ("Languages and voice", [
-        ("Which languages can I type in?", "English, Hindi, Telugu, Tamil, Bengali, Urdu and many more. Add one in Languages and English stays in the list, so the globe key switches between English and your language."),
+        ("Which languages can I type in?", "50+ global and Indian keyboard layouts, including English, Hindi, Telugu, Tamil, Bengali, and Urdu. Add one in Languages and English stays in the list, so the globe key switches between English and your language. Typing layouts are separate from AI Translate's 21 target languages."),
         ("Which languages can Translate write in?", TRANSLATE_FAQ),
         ("How do I keep my languages in Translate?", "Open Translate, tap More, search for a language and add it. Added languages show as chips next to English, so they are one tap away next time."),
+        ("Can I speak editing, tone, or translation instructions?",
+         f"Yes. Speak your message and say an editing, tone, or translation instruction right after it, then tap Check. SmarType applies your spoken instruction and returns only the finished text—never your command words. For example, say “{VOICE_EX_FORMAL_IN}” to get “{VOICE_EX_FORMAL_OUT}” Or say “{VOICE_EX_HINDI_IN}” to get “{VOICE_EX_HINDI_OUT}”"),
         ("What happens if I pause while speaking?", "Nothing: SmarType keeps listening and shows Still listening. Recording ends only when you tap Check, tap Delete or reach 60 seconds."),
-        ("Does voice typing send my audio?", "SmarType sends audio only when you use SmarType AI voice typing and tap Check. While you speak, it keeps up to 60 seconds of audio in memory. Delete throws it away on your phone. Check sends it, encrypted, to our server and Gemini to turn it into text, and we don't keep it after that. If you're offline or out of free tries, the mic uses your phone's system voice input when available, which follows that provider's own privacy terms."),
+        ("Does voice typing send my audio?", "SmarType sends audio only when you use SmarType AI voice typing and tap Check. While you speak, it keeps up to 60 seconds of audio in memory. Delete throws it away on your phone. Check sends it, encrypted, to our server and Gemini to return only the finished text, and we don't keep it after that. If you're offline or out of free tries, the mic uses your phone's system voice input when available, which follows that provider's own privacy terms."),
     ]),
     ("Account and data", [
         ("How do I delete my account?", f"Write to {SUPPORT} from your Google sign-in email address. Within 30 days we delete your SmarType account profile, AI usage count and subscription status from our servers."),
@@ -487,9 +503,15 @@ FAQ = [
 ]
 
 
+def _faq_html(text: str) -> str:
+    escaped = E(text)
+    hindi_escaped = E(VOICE_EX_HINDI_OUT)
+    return escaped.replace(hindi_escaped, f'<span lang="hi">{hindi_escaped}</span>')
+
+
 def help_page():
     groups = "".join(f'<section><h2>{E(g)}</h2>' + "".join(
-        f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in items) + "</section>" for g, items in FAQ)
+        f'<details><summary>{E(q)}</summary><p>{_faq_html(a)}</p></details>' for q, a in items) + "</section>" for g, items in FAQ)
     faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
                                               for _, items in FAQ for q, a in items]}
     return page("help.html", "Help · SmarType", "Answers about setting up SmarType, AI rewrite and translate, Indian languages, voice typing and your account.",
@@ -508,9 +530,9 @@ def compare():
     rows = [
         ("Rewriting a message", "Tap the spark and pick one of 22 styles, like Grammar fix, Polite, Professional or Casual. You can write your own and pin your four favourites above the keys.",
          "Proofread and Writing Tools, but only on some Pixel and Gemini phones.", "Copilot can rewrite tone from the toolbar.", "Strong on English grammar and tone."),
-        ("Indian languages and translation", "Type in English, Hindi, Telugu, Tamil, Bengali or Urdu. Translate writes in 31 languages, 11 of them Indian.",
+        ("Typing layouts and AI translation", "Type across 50+ global and Indian layouts—including English, Hindi, Telugu, Tamil, Bengali, and Urdu. AI Translate writes in 21 languages, including Hindi, Spanish, Portuguese, Indonesian, and Arabic.",
          "The widest choice of Indian layouts, plus Google Translate.", "Indian layouts, plus Microsoft Translator.", "English only, and it uses the layouts from your existing keyboard."),
-        ("Voice typing", "Speak for up to 60 seconds, pauses included. Tap Check and you get punctuated text. Delete throws the recording away on the spot.",
+        ("Voice typing", f"Speak for up to 60 seconds through pauses, then add a spoken editing, tone, or translation instruction—like “{VOICE_EX_HINDI_IN}” Tap Check and SmarType returns only the finished text. Delete discards audio on your phone.",
          "Fast dictation. Punctuation depends on the phone.", "Uses your phone's voice input.", "No voice typing of its own."),
         ("Notes", "Quick Notes: a notes panel inside the keyboard, plus a small floating window you can keep over any app.",
          "Clipboard history only.", "Clipboard pins and To Do.", "None."),
@@ -520,8 +542,8 @@ def compare():
     trs = "".join(f'<tr><th scope="row">{r[0]}</th><td class="st-col">{E(r[1])}</td><td>{E(r[2])}</td><td>{E(r[3])}</td><td>{E(r[4])}</td></tr>' for r in rows)
     pillars = [
         ("spark", "Fixing a message takes one tap", "Most of us know what we want to say and just want it to sound right. Type it rough, tap the spark, pick Polite or Professional, and send. You stay in WhatsApp the whole time."),
-        ("translate", "It speaks your languages", "Gboard and SwiftKey are great at English. If you message in Hindi, Telugu or Tamil, or need to reply to someone in Spanish or Arabic, SmarType does it without leaving the chat."),
-        ("mic", "Voice that waits while you think", 'Other voice typing stops when you pause. SmarType keeps listening for up to a minute and gives you back sentences, not a run-on line without full stops. <a href="/voice-typing-keyboard">See how 60-second voice typing works</a>.'),
+        ("translate", "50+ typing layouts, 21 translation languages", 'Type in English, Hindi, Telugu, Tamil, Bengali, or Urdu across 50+ keyboard layouts, and translate chats into 21 languages like Hindi, Spanish, Portuguese, Indonesian, or Arabic without leaving WhatsApp. <a href="/languages">See all 50+ typing layouts and 21 translation languages</a>.'),
+        ("mic", "Voice that takes spoken instructions", 'Speak your message for up to 60 seconds and tell SmarType how to edit, change tone, or translate right after it; Check returns only the finished text. <a href="/voice-typing-keyboard">Try 60-second spoken voice instructions</a>.'),
         ("sticky_note_2", "A notepad that floats", "Copy an address, jot a list, keep a draft. The note window sits over whatever app you're in, and AI can tidy it if you ask."),
         ("lock", "It doesn't read over your shoulder", 'Your typing stays on your phone, and nothing is sent unless you tap an AI button. In password fields, all of it switches off. <a href="/privacy-architecture">Here is exactly what stays on your phone</a>.'),
     ]
@@ -532,41 +554,86 @@ def compare():
             f'<div class="cta">{play_button("compare")}<a class="btn key alt" href="/privacy-architecture">How we handle privacy</a></div>'
             '<div class="cmp-scroll" tabindex="0" role="region" aria-label="Android keyboard comparison"><table class="cmp-table"><thead><tr><th scope="col">What you need</th><th scope="col" class="st-col">SmarType</th>'
             f'<th scope="col">Gboard</th><th scope="col">SwiftKey</th><th scope="col">Grammarly Android assistant</th></tr></thead><tbody>{trs}</tbody></table></div>'
-            '<p class="doc-inline">We compared the free versions on Android in November 2026. Features change, so if something here is out of date, <a href="/contact">tell us</a> and we will fix it.</p>'
+            '<p class="doc-inline">We compared the free versions on Android in December 2026. Features change, so if something here is out of date, <a href="/contact">tell us</a> and we will fix it.</p>'
             f'<h2>Where SmarType is different</h2><div class="arch-grid">{cards}</div>'
             '<div class="cta-strip"><div><h2>Try it free on Android 8.0 and later</h2><p>You can type without an account. Sign in with Google when you want to try the AI.</p></div>'
             f'{play_button("compare")}</div></div>')
     return page("compare.html", "Best AI Keyboard for Android: SmarType vs Gboard, SwiftKey, Grammarly",
-                "An honest comparison of SmarType, Gboard, SwiftKey and Grammarly: rewriting messages, Indian languages and translation, voice typing, notes and privacy.", body)
+                "An honest comparison of SmarType, Gboard, SwiftKey and Grammarly: rewriting messages, 50+ typing layouts, 21-language AI translation, spoken voice instructions, notes and privacy.", body)
 
-TYPED = {"hi", "te", "ta", "bn", "ur"}  # languages with a typing layout in the app; the rest are Translate only
-TYPING_LANGS = [("हिन्दी", "Hindi", "hi"), ("తెలుగు", "Telugu", "te"), ("தமிழ்", "Tamil", "ta"), ("বাংলা", "Bengali", "bn"),
-                ("मराठी", "Marathi", "mr"), ("ಕನ್ನಡ", "Kannada", "kn"), ("മലയാളം", "Malayalam", "ml"), ("ગુજરાતી", "Gujarati", "gu"),
-                ("ਪੰਜਾਬੀ", "Punjabi", "pa"), ("ଓଡ଼ିଆ", "Odia", "or"), ("اردو", "Urdu", "ur")]
+INDIAN_TYPING_LAYOUTS = [
+    ("हिन्दी", "Hindi", "hi", "Hindi typing layout · Also in 21-language AI Translate"),
+    ("తెలుగు", "Telugu", "te", "Telugu typing layout · Switch with English via globe key"),
+    ("தமிழ்", "Tamil", "ta", "Tamil typing layout · Switch with English via globe key"),
+    ("বাংলা", "Bengali", "bn", "Bengali typing layout · Switch with English via globe key"),
+    ("اردو", "Urdu", "ur", "Urdu RTL typing layout · Switch with English via globe key"),
+]
+
+TRANSLATE_SHOWCASE = [
+    ("English", "English", "en"),
+    ("Español", "Spanish", "es"),
+    ("Français", "French", "fr"),
+    ("Deutsch", "German", "de"),
+    ("简体中文", "Chinese (Simplified)", "zh-Hans"),
+    ("日本語", "Japanese", "ja"),
+    ("한국어", "Korean", "ko"),
+    ("العربية", "Arabic", "ar"),
+    ("Português", "Portuguese", "pt"),
+    ("Русский", "Russian", "ru"),
+    ("Italiano", "Italian", "it"),
+    ("Nederlands", "Dutch", "nl"),
+    ("Türkçe", "Turkish", "tr"),
+    ("Polski", "Polish", "pl"),
+    ("Svenska", "Swedish", "sv"),
+    ("Tiếng Việt", "Vietnamese", "vi"),
+    ("ไทย", "Thai", "th"),
+    ("Bahasa Indonesia", "Indonesian", "id"),
+    ("Ελληνικά", "Greek", "el"),
+    ("עברית", "Hebrew", "he"),
+    ("हिन्दी", "Hindi", "hi"),
+]
 
 
 def languages_page():
-    """Landing page for people searching for a keyboard in their language (Hindi keyboard, Telugu keyboard...)."""
-    tiles = "".join(f'<article class="arch-card"><h3 lang="{c}">{E(n)}</h3><p>{E(en) + " keyboard · " if c in TYPED else ""}Translate to and from {E(en)}</p></article>'
-                    for n, en, c in TYPING_LANGS)
-    qa = [("Is SmarType a Hindi keyboard?", "Yes. Add Hindi in Languages and type in Hindi, with English kept beside it. The globe key switches between them, and Translate turns an English message into Hindi in one tap."),
-          ("Can I type in Telugu, Tamil, Bengali or Urdu?", "Yes. Add any of them in Languages. English stays in the list, so you switch with the globe key. Marathi, Kannada, Malayalam, Gujarati, Punjabi and Odia are available in Translate."),
-          ("Does Translate work from English to Hindi and other Indian languages?", "Yes. Translate writes in " + ", ".join(INDIAN_TRANSLATE) + ", English and 19 more languages. It detects the language you typed in."),
-          ("Can I speak in Hindi and get text?", "Yes. Tap the mic and speak in Hindi, English or a mix; SmarType writes it up with punctuation when you tap Check."),
-          ("Is it free?", "Typing in every language is free and needs no account. Sign in with Google for free AI tries for Translate, Rewrite and voice typing; Premium removes the limit.")]
+    """Landing page explaining SmarType's 50+ typing layouts and exact 21 AI translation targets."""
+    typing_tiles = "".join(
+        f'<article class="arch-card"><h3 lang="{c}">{E(n)}</h3><p>{E(desc)}</p></article>'
+        for n, _, c, desc in INDIAN_TYPING_LAYOUTS
+    )
+    typing_tiles += (
+        '<article class="arch-card"><h3>50+ global &amp; Indian layouts</h3>'
+        '<p>Add Spanish, Portuguese, Indonesian, French, German, Arabic, Russian, and 40+ more layouts in Languages; English stays one globe tap away.</p></article>'
+    )
+    translate_tiles = "".join(
+        f'<article class="arch-card"><h3 lang="{c}">{E(native)}</h3><p>AI Translate target: {E(en)}</p></article>'
+        for native, en, c in TRANSLATE_SHOWCASE
+    )
+    qa = [
+        ("How do typing layouts differ from AI Translate languages?",
+         f"Typing layouts change the keys on your keyboard: SmarType includes 50+ global and Indian layouts—including English, Hindi, Telugu, Tamil, Bengali, and Urdu—with one-key globe switching. AI Translate rewrites a message you already typed or spoke into 21 target languages: {SHIPPED_TRANSLATE_PROSE}."),
+        ("Is SmarType a Hindi keyboard?",
+         "Yes. Add Hindi in Languages to type in Devanagari with English one globe tap away, or use AI Translate and spoken voice instructions to turn English into Hindi."),
+        ("Can I type in Telugu, Tamil, Bengali or Urdu?",
+         "Yes. Add Telugu, Tamil, Bengali, or Urdu in Languages and switch with the globe key. Those layouts are for direct typing; today Hindi is the Indian language supported in AI Translate alongside 20 global languages."),
+        ("Can I speak in English and ask for Hindi or another translation?",
+         f"Yes. Speak your message and say a translation or tone instruction right after it—like “{VOICE_EX_HINDI_IN}”—then tap Check. SmarType returns only the finished text."),
+        ("Is it free?",
+         "Typing in all 50+ layouts is free and needs no account. Sign in with Google for free AI tries for Translate, Rewrite, and AI voice typing; Premium removes the limit."),
+    ]
     faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qa]}
-    body = ('<div class="wrap page-wide"><p class="kicker">Indian language keyboard</p>'
-            '<h1>Hindi, Telugu, Tamil and more: an AI keyboard for Indian languages</h1>'
-            '<p class="lede">Most of us switch between English and our own language all day. SmarType keeps both one key apart, and translates a message when the other person reads a different language.</p>'
+    body = ('<div class="wrap page-wide"><p class="kicker">50+ typing layouts · 21 AI translation languages</p>'
+            '<h1>50+ typing layouts and 21 AI translation languages in one keyboard</h1>'
+            '<p class="lede">Switch between English and 50+ global and Indian keyboard layouts with one globe key, and translate messages into 21 languages right inside WhatsApp, Gmail, or Slack.</p>'
             f'<div class="cta">{play_button("languages")}{soon_badge()}</div>'
-            f'<h2>11 Indian languages in Translate, 5 with a keyboard</h2><div class="arch-grid">{tiles}</div>'
+            f'<h2>50+ global and Indian typing layouts</h2><div class="arch-grid">{typing_tiles}</div>'
+            f'<h2>All 21 AI Translate target languages</h2><p class="doc-inline">AI Translate auto-detects the language you wrote in and outputs {E(SHIPPED_TRANSLATE_PROSE)}.</p><div class="arch-grid">{translate_tiles}</div>'
             '<h2>Questions</h2><div class="doc-inline">' + "".join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in qa) + '</div>'
-            '<p class="doc-inline">Preview polite and casual registers in the <a href="/ai-tone-translator">AI tone translator</a>, or try 60-second speech cleanup on the <a href="/voice-typing-keyboard">voice typing keyboard</a> page.</p>'
-            '<div class="cta-strip"><div><h2>Type in your language</h2><p>Free on Android 8.0 and later. No account needed to type.</p></div>'
+            '<p class="doc-inline">Preview polite and casual registers in the <a href="/ai-tone-translator">AI tone translator</a>, or try 60-second spoken instructions on the <a href="/voice-typing-keyboard">voice typing keyboard</a> page.</p>'
+            '<div class="cta-strip"><div><h2>Type and translate without leaving chat</h2><p>Free on Android 8.0 and later. No account needed to type.</p></div>'
             f'{play_button("languages")}</div></div>')
-    return page("languages.html", "Hindi, Telugu & Tamil Keyboard with AI Translate · SmarType",
-                "Type in Hindi, Telugu, Tamil, Bengali or Urdu, switch to English with one key, and translate English to Hindi or 10 other Indian languages inside WhatsApp.",
-                body, schema=[faq, crumbs("languages.html", "Indian languages")])
+    return page("languages.html", "50+ Typing Layouts & 21 AI Translation Languages · SmarType",
+                "Type across 50+ global and Indian layouts including Hindi, Telugu, Tamil, Bengali and Urdu, and translate messages into 21 languages inside any Android app.",
+                body, schema=[faq, crumbs("languages.html", "Languages")])
 
 
 def privacy_architecture():
@@ -605,11 +672,11 @@ def privacy_architecture():
 
 MICRO_TOOLS_META = (
     ("voice-typing-keyboard.html", "mic", "Voice typing keyboard",
-     "Speak for up to 60 seconds with pauses, and get clean, punctuated text."),
+     "Speak for up to 60 seconds, add a spoken tone or translation instruction, and get only the finished text."),
     ("polite-whatsapp-rewriter.html", "spark", "Polite WhatsApp rewriter",
      "Four everyday messages, rewritten four ways."),
     ("ai-tone-translator.html", "translate", "AI tone translator",
-     "See the same message in Hindi, Telugu, Tamil, Spanish or English, polite or casual."),
+     "See the same message in Hindi, Portuguese, Indonesian, Spanish or English, polite or casual."),
     ("rough-notes-to-neat-list.html", "format_list_bulleted", "Rough notes to neat list",
      "Paste a messy list and get bullets, steps, a checklist or a table."),
 )
@@ -717,32 +784,28 @@ def ai_tone_translator():
                 {"name": "Formal Hindi", "out": "धन्यवाद। कृपया शाम 5 बजे से पूर्व पूरा पता साझा करें।", "sub": "Dhanyavaad. Kripya shaam 5 baje se poorv poora pata saajha karein."},
             ]},
         ]},
-        {"label": "English → Telugu (తెలుగు)", "dir": "ltr", "lang": "en", "outLang": "te", "presets": [
+        {"label": "English → Portuguese (Português)", "dir": "ltr", "lang": "en", "outLang": "pt", "presets": [
             {"label": "Running 10 mins late", "raw": "I am stuck in traffic, I will reach in 10 minutes.", "tones": [
-                {"name": "Polite (మీరు)", "out": "నేను ట్రాఫిక్‌లో చిక్కుకున్నాను, మరో 10 నిమిషాల్లో చేరుకుంటాను. దయచేసి ఏమీ అనుకోకండి.", "sub": "Nenu traffic-lo chikkukunnanu, maro 10 nimishallo cherukuntanu. Respectful meeru phrasing."},
-                {"name": "Casual (నువ్వు)", "out": "కొంచెం ట్రాఫిక్ ఉంది, 10 నిమిషాల్లో వచ్చేస్తాను.", "sub": "Konchem traffic undi, 10 nimishallo vacchestanu. Everyday nuvvu chat."},
-                {"name": "Direct", "out": "ట్రాఫిక్ వల్ల 10 నిమిషాలు ఆలస్యం అవుతుంది, త్వరలోనే చేరుకుంటాను.", "sub": "Traffic valla 10 nimishalu aalasyam avutundi, tvaralone cherukuntanu."},
-                {"name": "Warm", "out": "దారిలో కొద్దిగా ట్రాఫిక్ ఉంది, పది నిమిషాల్లో అక్కడ ఉంటాను!", "sub": "Daarilo koddiga traffic undi, padi nimishallo akkada untanu!"},
+                {"name": "Polite (você cordial)", "out": "Estou preso no trânsito, chego em 10 minutos. Por favor, não se preocupe.", "sub": "Courteous everyday Brazilian and global Portuguese."},
+                {"name": "Casual (bate-papo)", "out": "Peguei um pouco de trânsito, chego aí em 10 minutinhos.", "sub": "Relaxed WhatsApp chat with friends."},
+                {"name": "Formal", "out": "Devido ao trânsito intenso, chegarei em aproximadamente 10 minutos.", "sub": "Clear workplace Portuguese."},
             ]},
             {"label": "Send address before 5 PM", "raw": "Great! Can you send me the address before 5 PM?", "tones": [
-                {"name": "Polite (మీరు)", "out": "చాలా బాగుంది! దయచేసి సాయంత్రం 5 గంటల లోపు నాకు చిరునామా పంపగలరా?", "sub": "Chaala baagundi! Dayachesi saayantram 5 gantala lopu naaku chirunaama pampagalara?"},
-                {"name": "Casual (నువ్వు)", "out": "సూపర్! సాయంత్రం 5 లోపు అడ్రస్ పంపిస్తావా?", "sub": "Super! Saayantram 5 lopu address pampistava?"},
-                {"name": "Direct", "out": "ధన్యవాదాలు. సాయంత్రం 5 గంటల ముందు పూర్తి చిరునామా పంపండి.", "sub": "Dhanyavaadaalu. Saayantram 5 gantala mundu poorti chirunaama pampandi."},
-                {"name": "Warm", "out": "చాలా సంతోషం! సాయంత్రం 5 లోపు లొకేషన్ పంపితే బయలుదేరుతాను.", "sub": "Chaala santosham! Saayantram 5 lopu location pampite bayaluderutanu."},
+                {"name": "Polite (por gentileza)", "out": "Ótimo! Você poderia me enviar o endereço antes das 17h, por favor?", "sub": "Polite request for clients or hosts."},
+                {"name": "Casual (bate-papo)", "out": "Boa! Consegue me mandar o endereço antes das 17h?", "sub": "Quick chat with teammates."},
+                {"name": "Formal", "out": "Perfeito. Por gentileza, compartilhe o endereço completo antes das 17h.", "sub": "Professional follow-up."},
             ]},
         ]},
-        {"label": "English → Tamil (தமிழ்)", "dir": "ltr", "lang": "en", "outLang": "ta", "presets": [
+        {"label": "English → Indonesian (Bahasa Indonesia)", "dir": "ltr", "lang": "en", "outLang": "id", "presets": [
             {"label": "Running 10 mins late", "raw": "I am stuck in traffic, I will reach in 10 minutes.", "tones": [
-                {"name": "Polite (நீங்கள்)", "out": "நான் போக்குவரத்து நெரிசலில் சிக்கியுள்ளேன், இன்னும் 10 நிமிடங்களில் வந்துவிடுவேன். தயவுசெய்து பொறுத்துக்கொள்ளுங்கள்.", "sub": "Naan pokkuvarathu nerisalil sikkiyullen, innum 10 nimidangalil vandhuviduven. Respectful neengal register."},
-                {"name": "Casual (நீ)", "out": "கொஞ்சம் டிராஃபிக் இருக்கு, இன்னும் 10 நிமிஷத்துல வந்துடுவேன்.", "sub": "Konjam traffic irukku, innum 10 nimishathula vandhuduven. Spoken nee chat."},
-                {"name": "Direct", "out": "போக்குவரத்து நெரிசல் காரணமாக 10 நிமிடங்கள் தாமதமாகும், விரைவில் வருகிறேன்.", "sub": "Pokkuvarathu nerisal kaaranamaaga 10 nimidangal thaamadhamaagum, viraivil varugiren."},
-                {"name": "Warm", "out": "வழியில் கொஞ்சம் டிராஃபிக், பத்து நிமிடத்தில் அங்கே வந்துவிடுவேன்!", "sub": "Vazhiyil konjam traffic, patthu nimidathil ange vandhuviduven!"},
+                {"name": "Polite (sopan)", "out": "Mohon maaf, saya sedang terjebak macet dan akan tiba dalam 10 menit.", "sub": "Respectful Indonesian for work and elders."},
+                {"name": "Casual (santai)", "out": "Lagi kena macet nih, paling 10 menit lagi sampai ya.", "sub": "Natural everyday WhatsApp Indonesian."},
+                {"name": "Professional", "out": "Karena lalu lintas padat, saya diperkirakan tiba dalam 10 menit.", "sub": "Formal meeting update."},
             ]},
             {"label": "Send address before 5 PM", "raw": "Great! Can you send me the address before 5 PM?", "tones": [
-                {"name": "Polite (நீங்கள்)", "out": "மிகவும் நன்று! மாலை 5 மணிக்குள் முகவரியை அனுப்ப முடியுமா?", "sub": "Migavum nandru! Maalai 5 manikkul mugavariyai anuppa mudiyuma?"},
-                {"name": "Casual (நீ)", "out": "சூப்பர்! சாயங்காலம் 5 மணிக்குள்ள அட்ரஸ் அனுப்புறியா?", "sub": "Super! Saayangaalam 5 manikkulla address anuppuriya?"},
-                {"name": "Direct", "out": "நன்றி. மாலை 5 மணிக்கு முன் முழு முகவரியை பகிரவும்.", "sub": "Nandri. Maalai 5 manikku mun muzhu mugavariyai pagiravum."},
-                {"name": "Warm", "out": "ரொம்ப சந்தோஷம்! மாலை 5 மணிக்குள் முகவரி அனுப்பினால் உடனே கிளம்பிவிடுவேன்.", "sub": "Romba sandhosham! Maalai 5 manikkul mugavari anuppinaal udane kilambividuven."},
+                {"name": "Polite (sopan)", "out": "Baik, terima kasih! Apakah alamatnya bisa dikirim sebelum pukul 5 sore?", "sub": "Courteous request."},
+                {"name": "Casual (santai)", "out": "Mantap! Tolong kirim alamatnya sebelum jam 5 sore ya.", "sub": "Relaxed everyday chat."},
+                {"name": "Professional", "out": "Terima kasih. Mohon bagikan alamat lengkapnya sebelum pukul 17.00.", "sub": "Clear workplace message."},
             ]},
         ]},
         {"label": "English → Spanish (Español)", "dir": "ltr", "lang": "en", "outLang": "es", "presets": [
@@ -779,82 +842,83 @@ def ai_tone_translator():
     ]
     card = preset_tool_card(
         groups, ("1. Choose a language pair", "2. Pick a message", "3. Select tone & register"), "Source message",
-        "<strong>Translate while you type.</strong> SmarType works out which language you wrote in and translates it into one of 31 languages, right inside the app you are using.",
+        "<strong>Translate while you type.</strong> SmarType works out which language you wrote in and translates it into one of 21 languages, right inside the app you are using.",
         "These are fixed examples, so nothing you do here is sent anywhere.",
         "ai-tone-translator",
     )
     return micro_tool_page(
-        "ai-tone-translator.html", "AI Tone Translator: English to Hindi, Telugu, Tamil & Spanish · SmarType",
-        "English to Hindi, English to Telugu typing and English to Tamil typing with the right tone: compare polite aap, meeru and neengal against casual chat across 31 languages.",
-        "Free translation tool", "English-to-Hindi, Telugu and Tamil tone translator",
-        "Word-for-word translation can sound rude. Hindi has aap and tum, Telugu has meeru and nuvvu, Tamil has neengal and nee, and Spanish has usted and tú. Pick a message and hear the difference.",
-        card, "Translate inside any app, in 31 languages",
-        "Type in your language, tap Translate, and the translation replaces your text.", {"groups": groups},
+        "ai-tone-translator.html", "AI Tone Translator: English to Hindi, Portuguese, Indonesian & Spanish · SmarType",
+        "English-to-Hindi, Portuguese, Indonesian, and Spanish translation with the right tone: compare polite aap, você, sopan, and usted registers across 21 languages.",
+        "Free translation tool", "English-to-Hindi, Portuguese, Indonesian, and Spanish tone translator",
+        "Word-for-word translation can sound blunt. Compare respectful and casual phrasing across Hindi, Portuguese, Indonesian, Spanish, Arabic, and French.",
+        card, "Translate inside any app, in 21 languages",
+        "Type in your language across 50+ keyboard layouts, tap Translate, and the translation replaces your text.", {"groups": groups},
     )
 
 
 def voice_typing_keyboard():
     presets = [
-        {"label": "English meeting update", "lang": "en", "outLang": "en",
+        {"label": "Spoken formal instruction", "lang": "en", "outLang": "en",
+         "raw": VOICE_EX_FORMAL_IN,
+         "tones": [
+             {"name": "Finished text", "lang": "en", "out": VOICE_EX_FORMAL_OUT,
+              "sub": "Speak your message plus a tone instruction; Check applies the instruction and returns only the finished text."},
+             {"name": "Polite variation", "lang": "en", "out": "Could the team please share the updated figures by Friday?",
+              "sub": "Say “Make it polite” at the end when a chat needs a warmer ask."},
+         ]},
+        {"label": "Spoken Hindi translation", "lang": "en", "outLang": "hi",
+         "raw": VOICE_EX_HINDI_IN,
+         "tones": [
+             {"name": "Finished Hindi (हिन्दी)", "lang": "hi", "out": VOICE_EX_HINDI_OUT,
+              "sub": "Say “Write it in Hindi” right after your sentence; SmarType strips the command and returns only the Hindi text."},
+             {"name": "Clean English", "lang": "en", "out": "The meeting starts at 10:00.",
+              "sub": "Without a translation instruction, Check returns clean, punctuated text in the language you spoke."},
+         ]},
+        {"label": "60-second dictation with pauses", "lang": "en", "outLang": "en",
          "raw": "um hey team quick update the design review moved to thursday at 3 pm and uh please add your comments before lunch",
          "tones": [
              {"name": "Clean dictation", "lang": "en", "out": "Hey team, quick update: the design review moved to Thursday at 3 PM. Please add your comments before lunch.",
-              "sub": "Tap Check to clear filler words and add full stops, colons and capitals."},
-             {"name": "Polite rewrite", "lang": "en", "out": "Hi team! Quick update: our design review has moved to Thursday at 3 PM. Could everyone please add comments before lunch?",
-              "sub": "Tap the spark right after Check when a chat needs a softer tone."},
+              "sub": "Pause while you think; Check clears filler words and adds punctuation."},
              {"name": "Professional", "lang": "en", "out": "Hello team, the design review is rescheduled to Thursday at 3:00 PM. Please share your feedback before noon.",
-              "sub": "Work-ready text inside Slack, Gmail or Teams."},
+              "sub": "Add “Make it professional” at the end, or tap the spark after Check."},
          ]},
-        {"label": "Hinglish → Hindi", "lang": "en", "outLang": "hi",
-         "raw": "arre mummy main abhi metro mein hoon barish bahut tez hai toh ghar pahunchne mein bees minute lagenge",
+        {"label": "Spoken Spanish instruction", "lang": "en", "outLang": "es",
+         "raw": "Our flight lands late tonight, please hold our room. Write it in polite Spanish.",
          "tones": [
-             {"name": "Clean Hindi (हिन्दी)", "lang": "hi", "out": "मम्मी, मैं अभी मेट्रो में हूँ। बारिश बहुत तेज़ है, तो घर पहुँचने में बीस मिनट लगेंगे।",
-              "sub": "Speak naturally in Hindi and get punctuated Devanagari text on Check."},
-             {"name": "Hinglish chat", "lang": "en", "out": "Mummy, main abhi metro mein hoon. Baarish bahut tez hai, toh ghar pahunchne mein 20 minute lagenge.",
-              "sub": "Keep clean Latin Hinglish when your family group prefers it."},
-         ]},
-        {"label": "Spoken English → Polite Telugu", "lang": "en", "outLang": "te",
-         "raw": "hi uncle we reached hyderabad station safely cab is here and we will be home in twenty five minutes",
-         "tones": [
-             {"name": "Polite Telugu (తెలుగు)", "lang": "te", "out": "నమస్తే అంకుల్, మేము హైదరాబాద్ స్టేషన్‌కు క్షేమంగా చేరుకున్నాము. క్యాబ్ వచ్చింది, ఇరవై ఐదు నిమిషాల్లో ఇంటికి చేరుకుంటాము.",
-              "sub": "Speak in English, tap Check, then tap Translate for respectful meeru Telugu."},
-             {"name": "Clean English", "lang": "en", "out": "Hi Uncle, we reached Hyderabad station safely. The cab is here, and we will be home in 25 minutes.",
-              "sub": "Punctuated transcript returned on Check before one-tap translation."},
-         ]},
-        {"label": "Spoken English → Polite Tamil", "lang": "en", "outLang": "ta",
-         "raw": "hello sir i am sharing the signed invoice on whatsapp now please let me know once your accounts team receives it",
-         "tones": [
-             {"name": "Polite Tamil (தமிழ்)", "lang": "ta", "out": "வணக்கம் சார், கையொப்பமிட்ட விலைப்பட்டியலை இப்போது வாட்ஸ்அப்பில் அனுப்புகிறேன். உங்கள் கணக்குத் துறை பெற்றதும் தயவுசெய்து தெரியப்படுத்துங்கள்.",
-              "sub": "Speak in English, tap Check, then tap Translate for respectful neengal Tamil."},
-             {"name": "Clean English", "lang": "en", "out": "Hello sir, I am sharing the signed invoice on WhatsApp now. Please let me know once your accounts team receives it.",
-              "sub": "Punctuated transcript returned on Check before one-tap translation."},
+             {"name": "Finished Spanish (Español)", "lang": "es", "out": "Nuestro vuelo aterriza tarde esta noche. ¿Podrían mantener nuestra habitación, por favor?",
+              "sub": "Works across all 21 AI translation target languages, returning only the finished text."},
+             {"name": "Clean English", "lang": "en", "out": "Our flight lands late tonight. Please hold our room.",
+              "sub": "Punctuated English transcript when spoken without a translation instruction."},
          ]},
     ]
     card = preset_tool_card(
-        [{"presets": presets}], ("1. Pick a spoken note", "2. Choose dictation cleanup or translation"), "What you spoke (raw speech)",
-        "<strong>Speak inside any Android app.</strong> Tap the mic on SmarType, pause whenever you need to think, and tap Check for punctuated speech to text.",
+        [{"presets": presets}], ("1. Pick a spoken note or instruction", "2. See the finished text"), "What you spoke (message + optional instruction)",
+        "<strong>Speak inside any Android app.</strong> Dictate for up to 60 seconds, add a spoken editing, tone, or translation instruction right after your message, and tap Check for only the finished text.",
         "These browser presets run locally in this tab; nothing you click here is recorded or sent anywhere.",
         "voice-typing-keyboard",
     )
     arch = [
-        ("mic", "60-second in-memory buffer",
-         "Pause to think without getting cut off. SmarType holds up to 60 seconds of speech in memory and shows Still listening until you tap Check, or tap Cancel / Delete to discard the audio immediately on your phone."),
-        ("translate", "31 languages, including 11 Indian languages",
-         "Dictate in English, Hindi, Telugu, Tamil, Bengali or Urdu, or pair voice typing with one-tap AI Translate across 31 languages including Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia and Urdu."),
+        ("mic", "60-second buffer + spoken instructions",
+         E("Pause to think without getting cut off, then say an editing, tone, or translation instruction right after your message. SmarType holds up to 60 seconds in memory until you tap Check—returning only the finished text—or tap Delete to discard audio on your phone.")),
+        ("translate", "21 AI translation targets · 50+ typing layouts",
+         E("Speak a translation instruction into any of 21 AI translation languages (including Hindi, Spanish, Portuguese, Indonesian, Arabic, French, German, Japanese, and Korean), separate from SmarType's 50+ global and Indian typing layouts. ")
+         + '<a href="/languages">Compare 50+ typing layouts and 21 translation languages</a>.'),
         ("lock", "Zero transcript retention and password block",
-         "Audio is sent encrypted over HTTPS to Google Firebase and Gemini (guarded by Firebase App Check) only when you tap Check. We do not store your audio or transcript after the request and never use them to train models. Password and incognito fields switch off AI voice dictation, and Android system voice input serves as the fallback when you are offline or out of free AI tries (processed under that provider's own privacy terms)."),
+         E("Audio is sent encrypted over HTTPS to Google Firebase and Gemini (guarded by Firebase App Check) only when you tap Check. We do not store your audio or transcript after the request and never use them to train models. Password and incognito fields switch off AI voice dictation, and Android system voice input serves as the fallback when you are offline or out of free AI tries (processed under that provider's own privacy terms).")),
     ]
     arch_html = "".join(
-        f'<article class="arch-card"><div class="arch-ic">{icon(ic)}</div><h3>{E(t)}</h3><p>{E(d)}</p></article>'
+        f'<article class="arch-card"><div class="arch-ic">{icon(ic)}</div><h3>{E(t)}</h3><p>{d}</p></article>'
         for ic, t, d in arch
     )
     qa = [
+        ("Can I speak editing, tone, or translation instructions?",
+         f"Yes. Speak your message and add a short instruction at the end—such as “{VOICE_EX_FORMAL_IN}” or “{VOICE_EX_HINDI_IN}”—then tap Check. SmarType applies your instruction and returns only the finished text, never the instruction words."),
         ("Does SmarType stop listening when I pause?",
          "No. SmarType keeps listening for up to 60 seconds and shows Still listening while you gather your thoughts. Recording stops only when you tap Check, tap Delete to cancel, or reach 60 seconds."),
-        ("How is my voice audio handled?",
-         "After you accept the voice notice and microphone permission, speech stays in memory while you talk. Tapping Delete throws it away on your phone immediately. Tapping Check sends the audio over an encrypted connection to SmarType's Firebase server and Gemini only to return your text; we do not store it after the request or use it to train models."),
-        ("What happens when I am offline or in a password field?",
-         "In password and incognito fields, SmarType switches off AI voice dictation completely, and password fields also disable the password-row microphone. When you are offline or out of free AI tries in a normal text field, the mic hands over to Android system voice input when available, under that provider's own privacy terms."),
+        ("How do the 21 AI translation languages differ from typing layouts?",
+         f"AI Translate and spoken translation instructions output 21 languages ({SHIPPED_TRANSLATE_PROSE}). Typing layouts are separate: you can type directly across 50+ global and Indian keyboard layouts."),
+        ("How is my voice audio handled, and what happens in password fields?",
+         "Speech stays in memory while you talk; Delete discards it on your phone immediately, and Check sends it encrypted to SmarType's Firebase server and Gemini only to return your finished text (never stored afterward or used to train models). Password and incognito fields switch off AI voice dictation completely, and Android system voice input serves as the offline or out-of-tries fallback under that provider's privacy terms."),
     ]
     faq_html = "".join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in qa)
     faq_ld = {"@type": "FAQPage", "mainEntity": [
@@ -865,27 +929,31 @@ def voice_typing_keyboard():
         for slug, ic, name, blurb in MICRO_TOOLS_META if slug != "voice-typing-keyboard.html"
     ]
     others.append(
+        f'<article class="arch-card"><div class="arch-ic">{icon("language")}</div><h3><a href="/languages">50+ typing layouts &amp; 21 translation languages</a></h3>'
+        '<p>See which languages have direct keyboard layouts and which 21 are AI translation targets.</p></article>'
+    )
+    others.append(
         f'<article class="arch-card"><div class="arch-ic">{icon("lock")}</div><h3><a href="/privacy-architecture">What stays on your phone</a></h3>'
         '<p>Where your typing and voice audio go, in plain words.</p></article>'
     )
     payload_json = json.dumps({"presets": presets}, ensure_ascii=False).replace("</", "<\\/")
     body = (
         '<div class="wrap page-wide"><p class="kicker">Android speech to text</p>'
-        '<h1>Voice typing keyboard for Android: speech to text that waits while you think</h1>'
-        '<p class="lede">Most speech to text keyboards cut you off mid-thought and dump a wall of lowercase words. SmarType listens for up to 60 seconds through pauses, adds punctuation when you tap Check, and pairs with 31-language translation.</p>'
+        '<h1>Voice typing keyboard for Android: speak your message and instruction in one go</h1>'
+        '<p class="lede">Most speech to text keyboards cut you off mid-thought and dump raw words. SmarType listens for up to 60 seconds through pauses, lets you speak editing, tone, or translation instructions right after your message, and returns only the finished text.</p>'
         f'{card}'
         f'<h2>Built for real speech and real privacy</h2><div class="arch-grid">{arch_html}</div>'
         f'<h2>Voice typing questions</h2><div class="doc-inline">{faq_html}</div>'
         f'<h2>More free tools</h2><div class="arch-grid">{"".join(others)}</div>'
-        '<div class="cta-strip"><div><h2>Dictate with punctuation in WhatsApp, Gmail and Notes</h2>'
-        '<p>Everyday typing is free without an account. Sign in with Google for free AI tries on Android 8.0 and later.</p></div>'
+        '<div class="cta-strip"><div><h2>Dictate and polish in WhatsApp, Gmail and Notes</h2>'
+        '<p>Everyday typing across 50+ layouts is free without an account. Sign in with Google for free AI tries on Android 8.0 and later.</p></div>'
         f'{play_button("voice-typing-keyboard")}</div></div>'
     )
     extra = f'<script id="tool-data" type="application/json">{payload_json}</script><script src="{ver("tools.js")}" defer></script>'
     return page(
         "voice-typing-keyboard.html",
-        "Voice Typing Keyboard for Android: 60s Speech to Text · SmarType",
-        "Android voice typing keyboard with 60-second speech to text, automatic punctuation on Check, 31 translation languages including Hindi, Telugu and Tamil, and zero transcript retention.",
+        "Voice Typing Keyboard for Android: 60s Spoken Instructions & Speech to Text · SmarType",
+        "Android voice typing keyboard with 60-second speech to text, spoken editing, tone, and 21-language translation instructions returning only finished text, and zero transcript retention.",
         body,
         extra=extra,
         schema=[faq_ld, crumbs("voice-typing-keyboard.html", "Voice typing keyboard")],
@@ -960,6 +1028,47 @@ def custom_style_preview():
     )
 
 
+def invite_preview():
+    default_play = E(play_store_cta_url("invite"))
+    card = (
+        '<div class="tool-card" data-tool="invite">'
+        '<div aria-live="polite">'
+        '<div data-invite-valid hidden>'
+        '<div class="tool-res-head"><span class="tool-badge">Personal invite</span></div>'
+        '<h2 class="style-name">Unlock bonus free AI tries together</h2>'
+        '<p class="invite-desc">SmarType sends your friend\'s invite code through Google Play, or you can paste it in <strong>SmarType → Home → Invite friends</strong> after setup.</p>'
+        '<div class="invite-code-box">'
+        '<div class="invite-code-meta"><span class="tool-badge">Invite code</span><code class="invite-code-val" data-invite-code>--------</code></div>'
+        f'<button type="button" class="tool-copy" data-copy-invite-code>{icon("content_copy")}<span data-copy-label>Copy code</span></button>'
+        '</div>'
+        '<div class="style-actions">'
+        f'<a class="btn key alt" data-open-invite href="ui://smartype/invite" rel="noopener">{icon("spark")}Already installed? Open in SmarType</a>'
+        '<p class="style-hint">Opens SmarType\'s <strong>Have an invite code?</strong> sheet on Android with the code pre-filled.</p>'
+        '</div></div>'
+        '<div class="style-empty" data-invite-fallback>'
+        '<h2 class="style-name">Open a friend\'s personal invite link</h2>'
+        '<p>This invite link is incomplete or missing an 8-character code. Ask your friend to tap <strong>Invite friends</strong> in SmarType and share the link again, or install SmarType from Google Play below and enter their code in the app.</p>'
+        '</div></div>'
+        '<div class="tool-dock"><p><strong>Install SmarType on Android.</strong> Sign in with Google and enable the SmarType keyboard so bonus free AI tries apply automatically.</p>'
+        f'<a class="btn key" href="{default_play}" data-invite-play><span class="play-chip">{PLAY}</span>Get it on Google Play</a></div>'
+        f'<p class="tool-note">{icon("lock")}<span>Stateless invite preview: SmarType reads your invite code locally in your browser to build the Google Play install link and scrubs invite URLs from web analytics.</span></p></div>'
+    )
+    body = (
+        '<div class="wrap page-wide"><p class="kicker">Personal invite</p>'
+        '<h1>You were invited to try SmarType</h1>'
+        '<p class="lede">Install SmarType on Android, sign in with Google, and turn on the keyboard to unlock bonus free AI tries together.</p>'
+        f'{card}'
+        '<div class="cta-strip"><div><h2>Rewrite, translate, and speak with confidence</h2>'
+        '<p>Polite tone rewrites, 21-language AI translation, global and Indian typing layouts, 60-second spoken voice instructions, and Quick Notes in one private Android keyboard.</p></div>'
+        f'{play_button("invite")}</div></div>'
+    )
+    return page(
+        "invite.html", "Personal invite · SmarType",
+        "Accept a friend's SmarType invite on Android to unlock bonus free AI tries after signing in and enabling the keyboard.",
+        body, f'<script src="{ver("tools.js")}" defer></script>',
+    )
+
+
 def notfound():
     return page("404.html", "Page not found · SmarType", "This page doesn't exist.",
                 f'<div class="wrap doc contact">{art("art_empty_notes", 200)}<h1>Page not found</h1><p class="lede"><a href="/">Go to the home page</a>.</p></div>')
@@ -974,7 +1083,7 @@ def robots_txt():
 def sitemap_xml(pages):
     urls = "".join(
         f"<url><loc>https://smartype.in/{p.replace('.html', '') if p != 'index.html' else ''}</loc><lastmod>{UPDATED}</lastmod></url>"
-        for p in pages if p not in ("404.html", "custom-style.html")
+        for p in pages if p not in ("404.html", "custom-style.html", "invite.html")
     )
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n'
 
@@ -982,7 +1091,7 @@ def sitemap_xml(pages):
 def llms_txt():
     return f"""# SmarType
 
-> SmarType is a private Android AI keyboard (Android 8.0+, package `bha.keys.smartype`) with one-tap polite tone rewrite, AI translation into 31 languages including 11 Indian languages, 60-second voice typing cleanup with punctuation, and Quick Notes.
+> SmarType is a private Android AI keyboard (Android 8.0+, package `bha.keys.smartype`) with one-tap polite tone rewrite, 50+ global and Indian typing layouts, AI translation into 21 languages, 60-second voice typing with spoken editing/tone/translation instructions that return only the finished text, and Quick Notes.
 
 - Google Play listing: {PLAY_STORE_URL}
 - Support: mailto:{SUPPORT}
@@ -990,25 +1099,26 @@ def llms_txt():
 ## Key Facts
 
 - **One-tap tone rewrite:** 22 built-in styles (Grammar fix, Polite, Professional, Casual, Simple, Empathetic, Firm, and 15 more) plus custom styles, with up to 4 pinned chips on the top bar.
-- **Indian typing and 31-language AI translation:** Globe-key typing across English, Hindi, Telugu, Tamil, Bengali, Urdu, and 50+ layouts. In-keyboard AI Translate auto-detects source text and outputs 31 languages: {LLMS_TRANSLATE}. Users add the languages they use as one-tap chips; English is always offered.
-- **Voice typing cleanup:** Records up to 60 seconds in memory and keeps listening through pauses; Check adds punctuation and cleans up filler words, Cancel deletes the audio immediately, and Android system voice input serves as the offline or out-of-tries fallback.
+- **50+ typing layouts and 21-language AI translation:** Globe-key typing across 50+ global and Indian layouts (including English, Hindi, Telugu, Tamil, Bengali, and Urdu), separate from AI translation. In-keyboard AI Translate auto-detects source text and outputs 21 languages: {LLMS_TRANSLATE}. Users add the languages they use as one-tap chips; English is always offered.
+- **Voice typing and spoken instructions:** Records up to 60 seconds in memory and keeps listening through pauses. Users can speak editing, tone, or translation instructions right after their message (for example, “{VOICE_EX_FORMAL_IN}” → “{VOICE_EX_FORMAL_OUT}”, or “{VOICE_EX_HINDI_IN}” → “{VOICE_EX_HINDI_OUT}”), and Check returns only the finished text; Cancel/Delete discards audio immediately on the phone, and Android system voice input serves as the offline or out-of-tries fallback.
 - **Quick Notes:** In-keyboard scratchpad and movable floating note window over any app, with optional AI polish and undo.
 - **On-device and password privacy:** Everyday keystrokes, glide trails, in-memory learned word suggestions, clipboard items (masking items flagged sensitive by Android 13+ or copied/cut with SmarType in password or incognito fields, and periodically removing unpinned sensitive items older than 20 seconds by default), and Quick Notes text stay on the phone and are excluded from Android backup; settings, custom styles, personal dictionary, and custom themes (including any theme photo and installed keyboard extensions) stay local unless Android backup or device transfer is enabled on the phone (none are sent to SmarType's servers). Password and incognito fields turn off AI actions and AI voice dictation; password fields also turn off composing, autocorrect, and glide typing, and disable the password-row microphone. Text or voice is sent encrypted over HTTPS to Google Firebase and Gemini (guarded by Firebase App Check with Google Play Integrity) only when the user taps an AI action; prompts and audio are not stored after the request and are not used to train models.
 - **Plans:** Everyday typing is free without an account; signing in with Google gives free AI tries, and Premium is sold through Google Play.
 
 ## Pages
 
-- [SmarType Home](https://smartype.in/): Overview of Rewrite, Translate, Voice typing, Quick Notes, and privacy.
-- [Indian language keyboard](https://smartype.in/languages): Hindi, Telugu, Tamil and 8 more Indian languages, with English-to-Indian-language AI translation.
-- [SmarType vs Gboard vs SwiftKey vs Grammarly](https://smartype.in/compare): Side-by-side comparison across tone rewrite, Indian-language translation, voice cleanup, Quick Notes, and password privacy.
+- [SmarType Home](https://smartype.in/): Overview of Rewrite, 21-language Translate, 50+ typing layouts, spoken-instruction Voice typing, Quick Notes, and privacy.
+- [Languages & AI Translation](https://smartype.in/languages): 50+ global and Indian typing layouts (including Hindi, Telugu, Tamil, Bengali, and Urdu) clearly distinguished from the 21 AI translation target languages.
+- [SmarType vs Gboard vs SwiftKey vs Grammarly](https://smartype.in/compare): Side-by-side comparison across tone rewrite, 50+ typing layouts vs 21-language AI translation, spoken voice instructions, Quick Notes, and password privacy.
 - [Privacy Architecture](https://smartype.in/privacy-architecture): What stays on the phone, what switches off in password fields, and what is sent when you tap AI.
-- [Voice Typing Keyboard](https://smartype.in/voice-typing-keyboard): 60-second punctuated speech-to-text keyboard preview across 31 languages including 11 Indian languages, with immediate Delete discard, password and incognito block, and zero transcript retention.
+- [Voice Typing Keyboard](https://smartype.in/voice-typing-keyboard): 60-second speech-to-text preview with spoken editing, tone, and 21-language translation instructions returning only finished text, immediate Delete discard, password and incognito block, and zero transcript retention.
 - [Polite WhatsApp Message Rewriter](https://smartype.in/polite-whatsapp-rewriter): Interactive browser showcase of Polite, Professional, Empathetic, and Firm chat rewrites.
-- [AI Tone Translator](https://smartype.in/ai-tone-translator): Interactive English-to-Hindi, English-to-Telugu, English-to-Tamil, English-to-Spanish, Arabic-to-English, and French-to-English tone translator preview across SmarType's 31 translation targets.
+- [AI Tone Translator](https://smartype.in/ai-tone-translator): Interactive English-to-Hindi, English-to-Portuguese, English-to-Indonesian, English-to-Spanish, Arabic-to-English, and French-to-English tone translator preview across SmarType's 21 translation targets.
 - [Rough-Notes-to-Neat-List Formatter](https://smartype.in/rough-notes-to-neat-list): Local in-browser list, checklist, and table formatter paired with SmarType Format and Quick Notes.
 - [Shared Custom Style Preview](https://smartype.in/custom-style): Stateless URL-fragment preview page for shared custom AI writing styles (`name` up to 50 chars, `prompt` up to 150 chars) with one-tap Android sheet pre-fill.
+- [Personal Invite](https://smartype.in/invite): Value-neutral referral invite landing page (`#c=<CODE>` or `?c=<CODE>`) that forwards the invite code to Google Play or opens SmarType on Android to unlock bonus free AI tries together after sign-in and keyboard setup.
 - [Privacy Policy](https://smartype.in/privacy): Full data handling and account deletion instructions (`https://smartype.in/privacy#choices`).
-- [Help & FAQ](https://smartype.in/help): Setup, AI features, languages, voice typing, and billing answers.
+- [Help & FAQ](https://smartype.in/help): Setup, AI features, 50+ typing layouts vs 21 translation languages, spoken voice instructions, and billing answers.
 - [Terms of Service](https://smartype.in/terms): Service and Google Play subscription terms.
 - [Contact](https://smartype.in/contact): Support and account deletion contact (`{SUPPORT}`).
 """
@@ -1042,6 +1152,7 @@ def main():
              "ai-tone-translator.html": ai_tone_translator(),
              "rough-notes-to-neat-list.html": rough_notes_to_neat_list(),
              "custom-style.html": custom_style_preview(),
+             "invite.html": invite_preview(),
              "privacy.html": privacy(), "terms.html": terms(), "help.html": help_page(),
              "contact.html": contact(), "404.html": notfound()}
     for name, text in pages.items():
