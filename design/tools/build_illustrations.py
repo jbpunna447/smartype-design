@@ -25,27 +25,55 @@ FONTS = '<style>@import url("https://fonts.googleapis.com/css2?family=Google+San
 DARK_VARS = "--ill-ink:#E3EEF0;--sp0:#2AA8E0;--sp1:#3CC4C1;--sp2:#4BDCA4"
 
 
-def standalone(svg, dark=False, still_at=None):
+def standalone(svg, dark=False, still_at=None, offline=False):
     """A self-contained SVG file: xmlns, the font, dark variables on the root, and an optional frozen frame."""
     svg = svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
     if dark:
         svg = svg.replace("<svg ", f'<svg style="{DARK_VARS}" ', 1)
     cls = re.search(r'<svg[^>]* class="([^"]+)"', svg).group(1)
-    extra = FONTS
+    if offline:
+        svg = re.sub(r"<text\b[^>]*>.*?</text>", "", svg, flags=re.DOTALL)
+    extra = "" if offline else FONTS
     if still_at is not None:
         extra += f"<style>.{cls} * {{ animation-play-state: paused !important; animation-delay: -{still_at}s !important; }}</style>"
     return re.sub(r"(<svg[^>]*>)", lambda m: m.group(1) + extra, svg, count=1) + "\n"
 
 
-def render(svg_text, path, px):
+def render(svg_text, path, px, offline=False):
     with tempfile.TemporaryDirectory() as tmp:
         page = os.path.join(tmp, "p.html")
         with open(page, "w") as fh:
-            fh.write('<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&display=swap">'
-                     f'</head><body style="margin:0;background:transparent">{svg_text}</body></html>')
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000",
+            font = "" if offline else '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&display=swap">'
+            fh.write(f'<!doctype html><html><head>{font}</head><body style="margin:0;background:transparent">{svg_text}</body></html>')
+        flags = []
+        env = os.environ.copy()
+        if offline:
+            home = os.path.join(tmp, "home")
+            os.makedirs(home, mode=0o700)
+            for directory in ("Library/Caches", "Library/Application Support"):
+                os.makedirs(os.path.join(home, directory))
+            env["HOME"] = home
+            flags = [f"--user-data-dir={tmp}/profile", "--no-crashpad", "--disable-breakpad",
+                     "--use-mock-keychain", "--disable-background-networking", "--no-first-run",
+                     "--host-resolver-rules=MAP * ~NOTFOUND"]
+        subprocess.run([CHROME, *flags, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000",
                         "--virtual-time-budget=1500", f"--window-size={px},{px}", f"--screenshot={path}", "file://" + page],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                       check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def build_android_illustrations():
+    directory = os.path.join(OUT, "android")
+    os.makedirs(directory, exist_ok=True)
+    for name, _title, _where, _dp, fn, _kind in SET:
+        if name not in ("art_welcome", "art_ai", "art_empty_themes"):
+            continue
+        for dark, suffix in ((False, ""), (True, "-dark")):
+            svg = standalone(fn(600), dark, STILL_AT[name], offline=True)
+            stem = os.path.join(directory, name + suffix)
+            with open(stem + ".svg", "w") as fh:
+                fh.write(svg)
+            render(svg, stem + ".png", 600, offline=True)
+    print("Offline Android illustrations written to", directory)
 
 
 def build_cast_illustrations():
@@ -66,6 +94,9 @@ def build_cast_illustrations():
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
+    if "--android-only" in args:
+        build_android_illustrations()
+        return
     if "--cast-only" in args:
         build_cast_illustrations()
         return

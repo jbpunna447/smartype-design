@@ -25,8 +25,26 @@ The brand key as a character, in 12 moments. Built by `tools/build_illustrations
 
 ## In the app
 
-- Motion: convert the animated SVG to Lottie (for example with LottieFiles' SVG import, or rebuild in After Effects with the timings in `src/illustration_set.py`), and play it with Lottie Compose. When animations are off (`Settings.Global.ANIMATOR_DURATION_SCALE` is 0), show the still.
-- Without Lottie, ship the still PNG or the still SVG converted to a vector drawable.
+- Android splash and onboarding use static PNG resources. They need no runtime SVG renderer, animation library, or font download.
 - Light and dark: use the `-dark` files on dark surfaces. In them, ink drawn straight onto the background turns light (`#E3EEF0`) and the spark uses the AI gradient.
-- Text inside the art (the message bubbles) must be translated with the app. In Lottie, keep it as live text in Google Sans Flex.
+- Do not bake translated text into Android artwork. Keep captions as live app text below the drawing.
 - Never inside the keyboard. Empty states keep their words and button under the art.
+
+## Offline Android export
+
+Run `python3 design/tools/build_illustrations.py --android-only` from the repository root.
+The exporter writes light/dark welcome, AI, and theme drawings to `android/`, at 600 px on a transparent square.
+It uses the same source geometry and frozen moments as the web drawings.
+It removes the welcome's two text nodes and omits the external font import.
+Chrome renders with an isolated profile and blocked host resolution.
+The empty speech bubble remains part of the drawing.
+
+Run `java scripts/GenerateSignatureAssets.java` with JDK 21 to copy these exports into Android resources.
+Run it again with `--check` to verify every Android output.
+The Android generator also produces the padded native splash and the onboarding header vector.
+It preserves the approved launcher variants.
+
+The native splash shows the complete normal app icon at 128 dp in a 288 dp canvas.
+Onboarding shows the welcome, AI, and theme drawings at 200 dp.
+The welcome card's live caption uses `setup__welcome_illustration__caption`: `Sorry, running late!`.
+Keep the caption outside the drawing so translations can wrap and scale.
