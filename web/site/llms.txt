@@ -3,6 +3,8 @@
 > SmarType is a private Android AI keyboard (Android 8.0+, package `bha.keys.smartype`) with one-tap polite tone rewrite, 50+ global and Indian typing layouts, AI translation into 21 languages, 60-second voice typing with spoken editing/tone/translation instructions that return only the finished text, and Quick Notes.
 
 - Google Play listing: https://play.google.com/store/apps/details?id=bha.keys.smartype
+- LinkedIn: https://www.linkedin.com/company/smartype-ai
+- Instagram: https://www.instagram.com/_smartype
 - Support: mailto:contact@smartype.in
 
 ## Key Facts

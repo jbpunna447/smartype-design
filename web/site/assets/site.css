@@ -75,11 +75,13 @@ html.scrolled .top-pill { background: color-mix(in srgb, var(--surface) 90%, tra
 
 /* footer */
 .foot { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 48px; color: var(--on-2); font-size: 15px; }
-.foot-in { display: grid; grid-template-columns: 1fr auto; gap: 18px 40px; align-items: start; }
+.foot-in { display: grid; grid-template-columns: 1fr auto; gap: 18px 36px; align-items: start; }
 .foot img { display: block; height: 26px; width: auto; } .foot p { margin: 10px 0 0; white-space: nowrap; }
-.foot nav { display: grid; grid-template-columns: repeat(3, auto); gap: 24px 56px; } .foot nav div { display: flex; flex-direction: column; gap: 10px; }
+.foot nav { display: grid; grid-template-columns: repeat(4, auto); gap: 24px 40px; } .foot nav div { display: flex; flex-direction: column; gap: 10px; }
 .foot nav h2 { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--on); } .foot nav a { color: var(--on-2); text-decoration: none; } .foot nav a:hover { color: var(--on); }
 .copy { grid-column: 1 / -1; font-size: 13px; }
+@media (max-width: 1080px) { .foot-in { grid-template-columns: 1fr; } .foot p { white-space: normal; } }
+@media (max-width: 640px) { .foot nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; } }
 
 /* buttons: one style everywhere, flat. Primary: the AI gradient, left to right. Alt: an outline on the page. */
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
@@ -128,7 +130,6 @@ details p { margin: 10px 0 2px; }
 .cta-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 36px; padding: 24px 26px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
 .page-wide .cta-strip h2 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
 .cta-strip p { margin: 6px 0 0; color: var(--on-2); font-size: 15.5px; }
-@media (max-width: 560px) { .foot-in { grid-template-columns: 1fr; } .foot p { white-space: normal; } .foot nav { grid-template-columns: repeat(2, auto); gap: 24px 32px; } .toc ol { columns: 1; } }
 .tool-card { margin: 28px 0; padding: 24px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--elev-2); }
 .tool-label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
 .tool-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }

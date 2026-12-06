@@ -19,8 +19,11 @@ E = html.escape
 
 SUPPORT = "contact@smartype.in"
 PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=bha.keys.smartype"
+LINKEDIN_URL = "https://www.linkedin.com/company/smartype-ai"
+INSTAGRAM_URL = "https://www.instagram.com/_smartype"
+SOCIAL_URLS = [LINKEDIN_URL, INSTAGRAM_URL]
 YEAR = 2026
-UPDATED = "2026-12-03"
+UPDATED = "2026-12-06"
 SITE = "https://smartype.in"
 SHIPPED_TRANSLATE = [
     "English", "Spanish", "French", "German", "Chinese (Simplified)", "Japanese", "Korean",
@@ -230,7 +233,7 @@ def page(name, title, description, body, extra="", schema=None, og_type="website
 <main id="main">{body}</main>
 <footer class="foot"><div class="wrap foot-in">
 <div>{lockup(26)}<p>The Android keyboard that helps you type, speak and get it right.</p></div>
-<nav class="foot-links" aria-label="Footer"><div><h2>Product</h2><a href="/languages">Languages</a><a href="/compare">Compare</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/contact">Contact</a></div><div><h2>Free tools</h2><a href="/voice-typing-keyboard">Voice typing keyboard</a><a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a><a href="/ai-tone-translator">AI tone translator</a><a href="/rough-notes-to-neat-list">Rough notes to neat list</a></div><div><h2>Privacy &amp; legal</h2><a href="/privacy-architecture">Privacy architecture</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></div></nav>
+<nav class="foot-links" aria-label="Footer"><div><h2>Product</h2><a href="/languages">Languages</a><a href="/compare">Compare</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/contact">Contact</a></div><div><h2>Free tools</h2><a href="/voice-typing-keyboard">Voice typing keyboard</a><a href="/polite-whatsapp-rewriter">Polite WhatsApp rewriter</a><a href="/ai-tone-translator">AI tone translator</a><a href="/rough-notes-to-neat-list">Rough notes to neat list</a></div><div><h2>Privacy &amp; legal</h2><a href="/privacy-architecture">Privacy architecture</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></div><div><h2>Social</h2><a href="{LINKEDIN_URL}" rel="noopener noreferrer">LinkedIn</a><a href="{INSTAGRAM_URL}" rel="noopener noreferrer">Instagram</a></div></nav>
 <p class="copy">© {YEAR} SmarType</p></div></footer><script src="{ver("site.js")}" defer></script>{extra}</body></html>
 """
 
@@ -408,7 +411,7 @@ def home():
                            "Typing across 50+ global and Indian layouts—including English, Hindi, Telugu, Tamil, Bengali, and Urdu—with a globe key",
                            "Quick Notes and clipboard on your phone", "AI, voice and learning off in password fields"]}
     org = {"@type": "Organization", "@id": SITE + "/#org", "name": "SmarType", "url": SITE + "/", "logo": SITE + "/assets/apple-touch-icon.png",
-           "email": SUPPORT, "sameAs": [PLAY_STORE_URL]}
+           "email": SUPPORT, "sameAs": [PLAY_STORE_URL, *SOCIAL_URLS]}
     site = {"@type": "WebSite", "@id": SITE + "/#site", "name": "SmarType", "url": SITE + "/", "inLanguage": "en", "publisher": {"@id": SITE + "/#org"}}
     return page("index.html", "SmarType: AI Keyboard for Android – Grammar, Translate & Voice", HOME_DESC,
                 body, extra=scripts, schema=[app, org, site])
@@ -1232,6 +1235,8 @@ def llms_txt():
 > SmarType is a private Android AI keyboard (Android 8.0+, package `bha.keys.smartype`) with one-tap polite tone rewrite, 50+ global and Indian typing layouts, AI translation into 21 languages, 60-second voice typing with spoken editing/tone/translation instructions that return only the finished text, and Quick Notes.
 
 - Google Play listing: {PLAY_STORE_URL}
+- LinkedIn: {LINKEDIN_URL}
+- Instagram: {INSTAGRAM_URL}
 - Support: mailto:{SUPPORT}
 
 ## Key Facts

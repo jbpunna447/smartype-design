@@ -182,7 +182,14 @@ class WebBuildPrivacyTests(unittest.TestCase):
         org_ld = next(obj for obj in ld_blocks if obj.get("@type") == "Organization")
         self.assertEqual(app_ld["downloadUrl"], canonical_play_url)
         self.assertEqual(app_ld["installUrl"], canonical_play_url)
-        self.assertEqual(org_ld["sameAs"], [canonical_play_url])
+        self.assertEqual(
+            org_ld["sameAs"],
+            [
+                canonical_play_url,
+                "https://www.linkedin.com/company/smartype-ai",
+                "https://www.instagram.com/_smartype",
+            ],
+        )
         self.assertIn(f"- Google Play listing: {canonical_play_url}\n", build.llms_txt())
 
     def test_no_internal_html_hrefs_remain(self):
@@ -283,6 +290,43 @@ process.stdout.write(JSON.stringify(out));
             css_text = css_fh.read()
         self.assertIn(".menu a:not(.btn)", css_text)
         self.assertNotRegex(css_text, r"\.menu\s+a\s*\{")
+
+    def test_shared_footer_includes_official_social_links(self):
+        linkedin_url = "https://www.linkedin.com/company/smartype-ai"
+        instagram_url = "https://www.instagram.com/_smartype"
+        html_files = sorted(
+            os.path.relpath(os.path.join(root, f), SITE_DIR)
+            for root, _, files in os.walk(SITE_DIR)
+            for f in files
+            if f.endswith(".html")
+        )
+        self.assertEqual(len(html_files), 17)
+        foot_nav_re = re.compile(
+            r'<footer class="foot">.*?<nav class="foot-links" aria-label="Footer">(.*?)</nav>.*?</footer>',
+            flags=re.DOTALL,
+        )
+        for fname in html_files:
+            with open(os.path.join(SITE_DIR, fname), encoding="utf-8") as fh:
+                content = fh.read()
+            nav_match = foot_nav_re.search(content)
+            self.assertIsNotNone(nav_match, f"Missing footer nav in {fname}")
+            nav_html = nav_match.group(1)
+            headings = [html.unescape(h) for h in re.findall(r"<h2>(.*?)</h2>", nav_html)]
+            self.assertEqual(
+                headings,
+                ["Product", "Free tools", "Privacy & legal", "Social"],
+                f"Unexpected footer column headings in {fname}: {headings}",
+            )
+            self.assertIn(
+                f'<div><h2>Social</h2><a href="{linkedin_url}" rel="noopener noreferrer">LinkedIn</a>'
+                f'<a href="{instagram_url}" rel="noopener noreferrer">Instagram</a></div>',
+                nav_html,
+                f"Missing Social links block in {fname}",
+            )
+        with open(os.path.join(TOOLS_DIR, "site.css"), encoding="utf-8") as css_fh:
+            css_text = css_fh.read()
+        self.assertIn("grid-template-columns: repeat(4, auto);", css_text)
+        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr));", css_text)
 
     def test_generated_site_matches_builder_and_contains_only_smartype_emails(self):
         self.assertTrue(hasattr(build, "voice_typing_keyboard"), "Missing voice_typing_keyboard() in build.py")
@@ -510,6 +554,8 @@ process.stdout.write(JSON.stringify(out));
         self.assertTrue(llms_disk.startswith("# SmarType\n"))
         for required in (
             "https://play.google.com/store/apps/details?id=bha.keys.smartype",
+            "- LinkedIn: https://www.linkedin.com/company/smartype-ai\n",
+            "- Instagram: https://www.instagram.com/_smartype\n",
             "https://smartype.in/compare",
             "https://smartype.in/privacy-architecture",
             "https://smartype.in/polite-whatsapp-rewriter",
