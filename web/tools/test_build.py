@@ -779,8 +779,8 @@ class WebBlogTests(unittest.TestCase):
 class FastlaneMetadataTests(unittest.TestCase):
     EXPECTED_LOCALES = ("en-GB", "en-US", "hi-IN", "id", "pt-BR", "ta-IN", "te-IN")
     INDIAN_ENGLISH_LOCALES = ("en-GB", "en-US", "hi-IN", "ta-IN", "te-IN")
+    EXPECTED_EN_SHORT = "Private AI keyboard: rewrite tone, voice dictate & translate in 21 languages."
     ASO_PHRASES = (
-        "english to hindi ai keyboard",
         "polite message rewrite keyboard",
         "voice typing punctuation keyboard",
         "private android ai keyboard",
@@ -814,7 +814,7 @@ class FastlaneMetadataTests(unittest.TestCase):
                 for unshipped in ("friendly", "concise", "emoji search", "smartype pro"):
                     self.assertNotIn(unshipped, full_desc.lower(), f"Unshipped term {unshipped!r} in {locale}")
 
-    def test_listings_target_four_aso_phrases_and_ban_legacy_or_byok_terms(self):
+    def test_listings_target_aso_phrases_and_ban_legacy_byok_or_hindi_only_terms(self):
         email_re = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
         for root, _, files in os.walk(FASTLANE_ANDROID_DIR):
             for fname in files:
@@ -826,8 +826,13 @@ class FastlaneMetadataTests(unittest.TestCase):
                 lowered = content.lower()
                 for banned in BANNED_PUBLIC_TERMS:
                     self.assertNotIn(banned, lowered, f"Banned term {banned!r} found in {fpath}")
+                self.assertNotRegex(lowered, r"english[- ]to[- ]hindi", f"Restrictive English-to-Hindi framing in {fpath}")
                 for match in email_re.findall(content):
                     self.assertTrue(match.endswith("@smartype.in"), f"Disallowed email {match} in {fpath}")
+
+        for en_locale in ("en-GB", "en-US"):
+            with open(os.path.join(FASTLANE_ANDROID_DIR, en_locale, "short_description.txt"), encoding="utf-8") as fh:
+                self.assertEqual(fh.read().rstrip("\r\n"), self.EXPECTED_EN_SHORT)
 
         for locale in self.INDIAN_ENGLISH_LOCALES:
             with self.subTest(locale=locale):
@@ -852,12 +857,13 @@ class FastlaneMetadataTests(unittest.TestCase):
                     self.assertNotIn(qa_label, full_desc.lower(), f"{locale} must not use QA label {qa_label!r}")
                 both_examples = (VERIFIED_VOICE_FORMAL in full_desc) and (VERIFIED_VOICE_HINDI in full_desc)
                 self.assertFalse(both_examples, f"{locale} Play listing must stay concise with at most 1 voice example")
-                if locale in ("hi-IN", "ta-IN", "te-IN"):
+                if locale == "hi-IN":
                     self.assertIn(VERIFIED_VOICE_HINDI, full_desc, f"{locale} missing Hindi voice example")
                     self.assertIn(build.VOICE_EX_HINDI_OUT, full_desc, f"{locale} missing Hindi voice output")
                 else:
                     self.assertIn(VERIFIED_VOICE_FORMAL, full_desc, f"{locale} missing formal voice example")
                     self.assertIn(build.VOICE_EX_FORMAL_OUT, full_desc, f"{locale} missing formal voice output")
+                    self.assertNotIn(build.VOICE_EX_HINDI_OUT, full_desc, f"{locale} must not use Hindi voice output")
 
         backend_targets = load_backend_translation_targets()
         for en_locale in ("en-US", "en-GB"):
