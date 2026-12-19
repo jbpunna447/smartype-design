@@ -15,25 +15,49 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 OUT = os.path.join(ROOT, "assets", "store", "en")
 
 
-def main():
+def _chrome_env():
+    import tempfile
+    home = tempfile.mkdtemp(prefix="smartype-chrome-")
+    os.chmod(home, 0o700)
+    os.makedirs(os.path.join(home, "Library", "Caches"), exist_ok=True)
+    os.makedirs(os.path.join(home, "Library", "Application Support"), exist_ok=True)
+    env = dict(os.environ, HOME=home)
+    return home, env
+
+
+def _shot(page, png, w, h, env):
     from PIL import Image
+    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                    "--no-crashpad", "--disable-breakpad", "--use-mock-keychain",
+                    "--virtual-time-budget=3000", f"--window-size={w},{h}", f"--screenshot={png}", "file://" + page],
+                   check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Play wants a 24-bit PNG with no alpha.
+    Image.open(png).convert("RGB").save(png, optimize=True)
+
+
+def main():
+    import shutil
+    only = set(sys.argv[1:])
     os.makedirs(OUT, exist_ok=True)
-    for i, f in enumerate(store.FRAMES):
-        sid = f["sid"]
-        page = os.path.join(ROOT, "site", "store", f"frame-{i + 1:02d}.html")
-        png = os.path.join(OUT, f"{i + 1:02d}-{sid}.png")
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                        "--virtual-time-budget=3000", f"--window-size={store.W},{store.H}", f"--screenshot={png}", "file://" + page],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        # Play wants a 24-bit PNG with no alpha.
-        Image.open(png).convert("RGB").save(png, optimize=True)
-    for key, title, desc, fn, alt in store.FEATURES:
-        page = os.path.join(ROOT, "site", "store", f"feature-{key}.html")
-        png = os.path.join(OUT, f"feature-{key}.png")
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                        "--virtual-time-budget=3000", f"--window-size={store.FW},{store.FH}", f"--screenshot={png}", "file://" + page],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        Image.open(png).convert("RGB").save(png, optimize=True)
+    home, env = _chrome_env()
+    try:
+        for i, f in enumerate(store.FRAMES):
+            sid = f["sid"]
+            name = f"{i + 1:02d}-{sid}"
+            if only and name not in only and sid not in only and f"{i + 1:02d}" not in only:
+                continue
+            page = os.path.join(ROOT, "site", "store", f"frame-{i + 1:02d}.html")
+            png = os.path.join(OUT, f"{name}.png")
+            _shot(page, png, store.W, store.H, env)
+        for key, title, desc, fn, alt in store.FEATURES:
+            name = f"feature-{key}"
+            if only and name not in only:
+                continue
+            page = os.path.join(ROOT, "site", "store", f"feature-{key}.html")
+            png = os.path.join(OUT, f"{name}.png")
+            _shot(page, png, store.FW, store.FH, env)
+    finally:
+        shutil.rmtree(home, ignore_errors=True)
     with open(os.path.join(OUT, "alt-text.txt"), "w") as fh:
         fh.write("".join(f"{i + 1:02d}-{f['sid']}.png\t{f['alt']}\n" for i, f in enumerate(store.FRAMES)))
         fh.write("".join(f"feature-{key}.png\t{alt}\n" for key, title, desc, fn, alt in store.FEATURES))

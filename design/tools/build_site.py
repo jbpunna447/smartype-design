@@ -566,7 +566,7 @@ def main():
         write(f"store/feature-{key}.html", store_feature_page(fn))
     if os.path.isdir(os.path.join(ASSETS, "store")):
         shutil.copytree(os.path.join(ASSETS, "store"), os.path.join(OUT, "assets/store"), dirs_exist_ok=True)
-        zip_dir(os.path.join(ASSETS, "store"), os.path.join(OUT, "downloads/smartype-store-screenshots.zip"), "smartype-store-screenshots")
+        zip_dir(os.path.join(ASSETS, "store"), os.path.join(OUT, "downloads/smartype-store-screenshots.zip"), "smartype-store-screenshots", skip=("slabs",))
     write("store.html", store_page())
     write("brand.html", page("brand.html", "Brand · SmarType", brand_body(""), current="brand.html"))
     with open(os.path.join(OUT, "vercel.json"), "w") as fh:

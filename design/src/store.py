@@ -6,6 +6,8 @@ one strip in the store. Light and dark frames alternate for rhythm. No device fr
 
 The UI slabs come from the real-size mockups in screens.py; before upload, each is replaced by a capture of the
 shipped app, cropped to the same window (see `crop`)."""
+import os
+
 from brand_marks import BG_STOPS, INK, SPARK_PATH, SPARK_STOPS
 from illustration_concepts import _id, _spark
 from illustration_set import character
@@ -74,12 +76,12 @@ def _themes_extras():
 # down to the keyboard's bottom edge, never the nav bar; the slab sits flush with the frame's bottom edge),
 # extras (HTML placed absolutely), alt text (<= 140 characters).
 FRAMES = [
-    dict(sid="ai-open", theme="light", head="Fix any message <em>in one tap</em>", crop=(332, 776),
-         extras=(_bubble('im <span class="typo">runing' + SQUIGGLE + '</span> late sry', "before", "left:290px;top:500px;transform:rotate(-3deg)") +
-                 f'<div class="pl-arrow" style="left:560px;top:640px">↓</div>' +
-                 f'<div style="position:absolute;left:66px;top:510px">{_key("surprised", 230, (.04, -.02))}</div>' +
-                 f'<div style="position:absolute;left:830px;top:470px">{_sparkle(120)}</div>'),
-         alt="SmarType fixing a typo-filled message, im runing late sry, into I'm running late for the meeting, sorry."),
+    dict(sid="ai-open", theme="light", head="Fix any message <em>in one tap</em>", crop=(438, 776),
+         extras=(_bubble('im <span class="typo">runing' + SQUIGGLE + '</span> late sry', "before", "left:290px;top:620px;transform:rotate(-3deg)") +
+                 f'<div class="pl-arrow" style="left:560px;top:775px">↓</div>' +
+                 f'<div style="position:absolute;left:66px;top:610px">{_key("surprised", 230, (.04, -.02))}</div>' +
+                 f'<div style="position:absolute;left:830px;top:570px">{_sparkle(120)}</div>'),
+         alt="SmarType fixing a typo-filled message, im runing late for the meeting sry, into I'm running late for the meeting, sry."),
     dict(sid="tr-open", theme="light", head="Write it once. <em>Send it in 21 languages.</em>", crop=(332, 776),
          extras=(_bubble("Running late, sorry!", "", "left:80px;top:430px") +
                  f'<div class="pl-badge" style="left:760px;top:420px">文A</div>' +
@@ -87,30 +89,30 @@ FRAMES = [
                  _bubble("देर हो रही है, माफ़ करना!", "ai", "left:70px;top:655px;transform:rotate(-2deg)") +
                  _bubble('<span dir="rtl">آسف، سأتأخر!</span>', "ai", "right:70px;top:660px")),
          alt="SmarType translating Running late, sorry into Spanish, Japanese, Hindi and Arabic, four of 21 languages"),
-    dict(sid="vo-listen", theme="dark", head="Just speak. <em>It's tidied up.</em>", crop=(332, 776),
-         extras=(_bubble("um so like I'm on my way, be there in ten", "raw", "left:80px;top:420px;max-width:920px") +
-                 f'<div class="pl-arrow dark" style="left:620px;top:545px">↓</div>' +
-                 _bubble("On my way, be there in 10!", "ai", "right:80px;top:625px") +
-                 f'<div style="position:absolute;left:70px;top:570px">{_key("asleep", 170)}</div>'),
+    dict(sid="vo-listen", theme="dark", head="Just speak. <em>It's tidied up.</em>", crop=(438, 776),
+         extras=(_bubble("um so like I'm on my way, be there in ten", "raw", "left:80px;top:490px;max-width:920px") +
+                 f'<div class="pl-arrow dark" style="left:620px;top:665px">↓</div>' +
+                 _bubble("On my way, be there in 10!", "ai", "right:80px;top:765px") +
+                 f'<div style="position:absolute;left:70px;top:695px">{_key("asleep", 170)}</div>'),
          alt="Voice typing in SmarType: rambling speech turned into a clean message, On my way, be there in 10!"),
-    dict(sid="fm-open", theme="light", head="Rough notes, <em>neat lists</em>", crop=(356, 776),
-         extras=(_bubble("need: tickets, hotel for 2 nights, cab, dinner sat", "note", "left:70px;top:470px;transform:rotate(-2deg)") +
-                 f'<div style="position:absolute;right:70px;top:440px">{_key("happy", 190)}</div>'),
-         alt="SmarType turning a run-on list into tidy bullet points: train tickets, hotel for 2 nights, cab, dinner"),
-    dict(sid="nt-changed", theme="light", head="Notes that <em>AI can polish</em>", crop=(24, 520),
-         extras=(_bubble("add that I'll pay the rent on Friday", "ask", "left:80px;top:430px;max-width:600px") +
-                 f'<div style="position:absolute;right:80px;top:410px">{_key("focus", 190, (-.03, .02))}</div>'),
-         alt="A SmarType note changed by AI after asking, add that I'll pay the rent on Friday, with Undo and Insert"),
-    dict(sid="cb-open", theme="light", head="Copied it? <em>Paste in one tap.</em>", crop=(332, 776),
-         extras=(_bubble("Order #48213 confirmed for Friday", "", "left:80px;top:480px;transform:rotate(-2deg);max-width:600px") +
-                 f'<div style="position:absolute;right:90px;top:470px">{_key("watch", 190, (-.04, .03))}</div>'),
-         alt="The SmarType clipboard in the keyboard with pinned and recent clips, ready to paste"),
-    dict(sid="lg-globe", theme="dark", head="50+ languages, <em>one key apart</em>", crop=(332, 776),
-         extras=(_bubble("See you tomorrow", "", "left:70px;top:420px") + _bubble("Hasta mañana", "ai", "right:70px;top:420px") +
-                 _bubble("कल मिलते हैं", "ai", "left:150px;top:530px") + _bubble("До завтра", "ai", "right:150px;top:530px") +
-                 _bubble('<span dir="rtl">أراك غدًا</span>', "ai", "left:70px;top:640px") + _bubble("また明日", "ai", "right:70px;top:640px") +
-                 '<div class="pl-globe" style="left:475px;top:620px"><svg aria-hidden="true"><use href="#ms-language"/></svg></div>'),
-         alt="The SmarType globe key switching between English, Spanish, Hindi, Russian, Arabic and Japanese keyboards"),
+    dict(sid="fm-open", theme="light", head="Rough notes, <em>neat lists</em>", crop=(372, 776),
+         extras=(_bubble("Q3 numbers: India 42k, US 19k, Brazil 11k, ship Thu 4pm", "note", "left:70px;top:500px;transform:rotate(-2deg);max-width:660px") +
+                 f'<div style="position:absolute;right:70px;top:470px">{_key("happy", 190)}</div>'),
+         alt="SmarType turning rough Q3 notes into tidy bullet points for India, US, and Brazil user growth"),
+    dict(sid="nt-changed", theme="light", head="Notes that <em>AI can polish</em>", crop=(57, 520),
+         extras=(_bubble("add that I'll pay the rent on Friday", "ask", "left:80px;top:465px;max-width:600px") +
+                 f'<div style="position:absolute;right:80px;top:445px">{_key("focus", 190, (-.03, .02))}</div>'),
+         alt="A SmarType note polished by AI after asking, add that I'll pay the rent on Friday, with Refresh, Copy and Insert"),
+    dict(sid="cb-open", theme="light", head="Copied it? <em>Paste in one tap.</em>", crop=(438, 770),
+         extras=(_bubble("Order #48213 confirmed for Friday", "", "left:80px;top:610px;transform:rotate(-2deg);max-width:600px") +
+                 f'<div style="position:absolute;right:90px;top:600px">{_key("watch", 190, (-.04, .03))}</div>'),
+         alt="The SmarType clipboard in the keyboard with recent copied clips ready to paste in one tap"),
+    dict(sid="lg-globe", theme="dark", head="50+ languages, <em>one key apart</em>", crop=(438, 776),
+         extras=(_bubble("See you tomorrow", "", "left:70px;top:520px") + _bubble("Hasta mañana", "ai", "right:70px;top:520px") +
+                 _bubble("कल मिलते हैं", "ai", "left:150px;top:650px") + _bubble("До завтра", "ai", "right:150px;top:650px") +
+                 _bubble('<span dir="rtl">أراك غدًا</span>', "ai", "left:70px;top:780px") + _bubble("また明日", "ai", "right:70px;top:780px") +
+                 '<div class="pl-globe" style="left:475px;top:760px"><svg aria-hidden="true"><use href="#ms-language"/></svg></div>'),
+         alt="SmarType subtype switcher listing English, Spanish, Hindi, Russian and Arabic keyboards"),
     dict(sid="themes", theme="light", head="38 themes. <em>Or make your own.</em>", graphic=True,
          extras=_themes_extras(),
          alt="Four SmarType keyboard themes, Aurora, Coral, Night stars and Sunset, and a custom theme with your photo and key colours"),
@@ -154,9 +156,15 @@ def frame_html(i, root=""):
         k = SLAB_K
         sw, sh = 360 * k, (y1 - y0) * k
         f = dict(f, top=round(H - sh))  # flush with the bottom edge; only the top corners are rounded
-        dev = S[f["sid"]].replace("{root}", root)
+        cap_rel = f"assets/store/slabs/{i + 1:02d}-{f['sid']}.png"
+        cap_abs = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), cap_rel)
+        if os.path.isfile(cap_abs):
+            inner = f'<img class="pl-cap" src="{root}{cap_rel}" alt="">'
+        else:
+            dev = S[f["sid"]].replace("{root}", root)
+            inner = f'<div class="pl-dev" style="transform: translateY({-y0 * k:.0f}px) scale({k})">{dev}</div>'
         slab = (f'<div class="pl-slab" style="left:{(W - sw) / 2:.0f}px;top:{f["top"]}px;width:{sw:.0f}px;height:{sh:.0f}px">'
-                f'<div class="pl-dev" style="transform: translateY({-y0 * k:.0f}px) scale({k})">{dev}</div></div>')
+                f'{inner}</div>')
     tone = "ink" if f["theme"] == "light" else "porcelain"
     brand = f'<img class="pl-brand" src="{root}assets/brand/lockup-{tone}.svg" alt="SmarType">'
     return (f'<div class="pl {f["theme"]}" role="img" aria-label="{f["alt"]}">{_backdrop(i, f["theme"])}{brand}'
@@ -174,6 +182,7 @@ STYLE = f"""
 .pl.dark .pl-head em {{ background-image: linear-gradient(120deg, {_stops(AI)}); }}
 .pl-slab {{ position: absolute; overflow: hidden; border-radius: 56px 56px 0 0; box-shadow: 0 40px 90px rgba(8,50,59,.22), 0 0 0 1px rgba(8,50,59,.06); }}
 .pl.dark .pl-slab {{ box-shadow: 0 40px 90px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08); }}
+.pl-cap {{ display: block; width: 100%; height: 100%; object-fit: cover; }}
 .pl-dev {{ width: 360px; transform-origin: 0 0; }}
 .pl .s-dev {{ border-radius: 0; box-shadow: none; }}
 .pl .s-status, .pl .s-gnav {{ visibility: hidden; }}
