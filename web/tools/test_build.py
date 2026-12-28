@@ -63,7 +63,7 @@ class WebBuildPrivacyTests(unittest.TestCase):
     def test_privacy_page_has_no_draft_banner_and_discloses_ephemeral_voice_dictation(self):
         html_text = build.privacy()
         self.assertNotIn('class="draft"', html_text)
-        self.assertIn("Last updated: 23 November 2026", html_text)
+        self.assertIn("Last updated: 25 December 2026", html_text)
         self.assertIn("AI feature actions and stage response times", html_text)
         self.assertIn("AI feature analytics are not recorded in incognito mode, private fields or password fields", html_text)
         self.assertIn("analytics never receive what you type, copy, save or dictate", html_text)
@@ -99,6 +99,75 @@ class WebBuildPrivacyTests(unittest.TestCase):
         ):
             self.assertIn(required_term, choices)
         self.assertNotIn("typing, suggestions and voice still work", choices.lower())
+
+    def test_privacy_architecture_help_and_llms_disclose_klipy_cloud_media_and_opt_out(self):
+        privacy_html = build.privacy()
+        arch_html = build.privacy_architecture()
+        help_html = build.help_page()
+        compare_html = build.compare()
+        llms_text = build.llms_txt()
+
+        self.assertIn('href="#media"', privacy_html)
+        media_match = re.search(r'<section id="media">.*?</section>', privacy_html, flags=re.DOTALL)
+        self.assertIsNotNone(media_match, "Missing #media section in privacy()")
+        media_section = media_match.group(0)
+        for required_term in (
+            "<h2>Stickers and GIFs</h2>",
+            "offline",
+            "KLIPY",
+            "api.klipy.com",
+            "Search KLIPY",
+            "device or app language and country code",
+            "media-format",
+            "24 MB",
+            "Android backup",
+            "password fields",
+            "incognito mode",
+            "private fields",
+            "locked",
+            "Cloud GIFs &amp; stickers (KLIPY)",
+            "Settings → Emojis",
+        ):
+            self.assertIn(required_term, media_section)
+
+        sharing_match = re.search(r'<section id="sharing">.*?</section>', privacy_html, flags=re.DOTALL)
+        self.assertIsNotNone(sharing_match)
+        self.assertIn("KLIPY", sharing_match.group(0))
+
+        choices_match = re.search(r'<section id="choices">.*?</section>', privacy_html, flags=re.DOTALL)
+        self.assertIsNotNone(choices_match)
+        self.assertIn("Cloud GIFs &amp; stickers (KLIPY)", choices_match.group(0))
+        self.assertIn("Settings → Emojis", choices_match.group(0))
+
+        for required_arch in ("KLIPY", "Search KLIPY", "Settings → Emojis", "cloud GIFs"):
+            self.assertIn(required_arch, arch_html)
+        self.assertNotIn("When you tap an AI button", arch_html)
+        self.assertNotIn("text is sent only when you tap AI", arch_html)
+
+        self.assertNotIn("nothing is sent unless you tap an AI button", compare_html)
+        self.assertIn("cloud GIFs", compare_html)
+
+        self.assertNotIn("sending only the reaction chip or Search KLIPY query", help_html)
+        for required_help in (
+            "KLIPY",
+            "Search KLIPY",
+            "device or app language and country code",
+            "content-safety filter",
+            "generic app identifier",
+            "media-format",
+            "Cloud GIFs &amp; stickers (KLIPY)",
+            "Settings → Emojis",
+        ):
+            self.assertIn(required_help, help_html)
+        for required_llms in ("KLIPY", "api.klipy.com", "Search KLIPY", "Cloud GIFs & stickers (KLIPY)", "Settings → Emojis"):
+            self.assertIn(required_llms, llms_text)
+
+        for surface in (privacy_html, arch_html, help_html, llms_text):
+            self.assertNotIn("when you open Stickers", surface)
+            self.assertNotIn("open the Stickers or GIFs tabs", surface)
+            self.assertNotIn("Settings → Media", surface)
+            self.assertNotIn("Settings -> Media", surface)
+            self.assertNotIn("api key", surface.lower())
 
     def test_help_home_and_terms_align_with_cloud_voice_and_signin(self):
         help_html = build.help_page()

@@ -23,7 +23,7 @@ LINKEDIN_URL = "https://www.linkedin.com/company/smartype-ai"
 INSTAGRAM_URL = "https://www.instagram.com/_smartype"
 SOCIAL_URLS = [LINKEDIN_URL, INSTAGRAM_URL]
 YEAR = 2026
-UPDATED = "2026-12-06"
+UPDATED = "2026-12-25"
 SITE = "https://smartype.in"
 SHIPPED_TRANSLATE = [
     "English", "Spanish", "French", "German", "Chinese (Simplified)", "Japanese", "Korean",
@@ -428,7 +428,8 @@ def doc(name, title, description, h1, updated, sections):
 def privacy():
     s = [
         ("summary", "In short", "<ul><li>What you type stays on your phone. Suggestions are learned on the device.</li>"
-         "<li>Text or voice audio is sent only when you ask for AI: Rewrite, Translate, Format, Notes AI, or voice typing.</li>"
+         "<li>Your message text or voice audio is sent to AI only when you ask for AI: Rewrite, Translate, Format, Notes AI, or voice typing.</li>"
+         "<li>Built-in mascot stickers work offline; cloud GIFs and reaction stickers load from KLIPY when you open GIFs, tap a cloud reaction chip in Stickers, or submit a Search KLIPY query, and can be turned off in Settings → Emojis.</li>"
          "<li>Nothing is learned or sent from password fields.</li>"
          "<li>If you sign in, we keep your Google account's ID, name, email, photo and sign-in dates, and how many AI tries you've used.</li>"
          "<li>We don't sell your data and we don't use what you type or say for advertising.</li></ul>"),
@@ -442,6 +443,13 @@ def privacy():
          "When you're offline or out of free AI tries, the microphone switches to Android's system voice input when available (processed by that provider under its own privacy terms), or shows a notice in the keyboard.</p>"
          "<p>We use your text and voice audio only to produce that result. We don't store them after the request, and we don't use them to train models. "
          "Our AI provider processes them under its terms for API customers. We count each completed use against your free tries or plan.</p>"),
+        ("media", "Stickers and GIFs", "<p>Built-in SmarType mascot stickers are bundled inside the app and work offline on your phone with no network requests; opening the Stickers tab starts on these offline mascot stickers.</p>"
+         "<p>Cloud GIFs and reaction stickers are powered by KLIPY and are turned on by default in normal text fields while your phone is unlocked. "
+         "When you open the GIFs tab, tap a cloud reaction chip in Stickers, or submit a search in the isolated Search KLIPY box, your phone connects directly over HTTPS to KLIPY (<code>api.klipy.com</code> and KLIPY's media servers) to load results and previews. "
+         "Requests include the reaction chip or Search KLIPY query (or trending request), your device or app language and country code, a medium content-safety filter, a generic app identifier, requested media-format and pagination parameters, and SmarType's partner credential—never your chat messages, everyday keystrokes, clipboard items, voice audio, Quick Notes, or Google account details. "
+         "Downloaded previews and media files are cached temporarily on your phone (up to 24 MB, excluded from Android backup).</p>"
+         "<p>Cloud GIFs and stickers are blocked in password fields, incognito mode, private fields, and while the phone is locked. "
+         "You can turn off Cloud GIFs &amp; stickers (KLIPY) at any time in Settings → Emojis, which stops KLIPY network requests and deletes cached KLIPY files on your phone.</p>"),
         ("account", "Your account", "<p>Signing in is optional. If you sign in with Google, we store your account ID, name, email address, profile photo, and when you created the account and last signed in. "
          "We use them to give you free AI tries, keep Premium on all your phones and help you if you contact us.</p>"),
         ("payments", "Payments", "<p>Premium is bought through Google Play. Google handles payment details; we receive only whether your subscription is active and when it renews.</p>"),
@@ -449,18 +457,18 @@ def privacy():
         ("analytics", "Usage analytics", "<p>The app includes Google Analytics for Firebase, which collects basic, non-content information such as app opens, device model, Android version, approximate country, "
          "and AI feature actions and stage response times (for example whether Rewrite, Format, Translate or voice typing succeeded, was cancelled or was applied, and how long each step took). "
          "AI feature analytics are not recorded in incognito mode, private fields or password fields, and analytics never receive what you type, copy, save or dictate.</p>"),
-        ("sharing", "Who we share data with", "<p>Only the service providers that run SmarType: Google (Firebase, Gemini, Google Play). "
+        ("sharing", "Who we share data with", "<p>Only the service providers that run SmarType: Google (Firebase, Gemini, Google Play), and KLIPY when Cloud GIFs &amp; stickers (KLIPY) is turned on and you open cloud Stickers or GIFs (processed under KLIPY's privacy terms). "
          "We don't sell personal data. We may disclose data if the law requires it.</p>"),
         ("choices", "Your choices", "<ul><li>Use SmarType without signing in: typing and on-device suggestions work without an account.</li>"
-         "<li>Turn off clipboard history in Settings, or reset the voice typing notice in SmarType AI settings.</li>"
+         "<li>Turn off clipboard history in Settings, turn off Cloud GIFs &amp; stickers (KLIPY) in Settings → Emojis (which also clears cached KLIPY files on your phone), or reset the voice typing notice in SmarType AI settings.</li>"
          f"<li>Delete your SmarType account and its data: email <a href=\"mailto:{SUPPORT}\">{SUPPORT}</a> from the Google address you signed in with. "
          "Within 30 days we delete your account ID, name, email address, profile photo, sign-in dates, AI usage count and subscription status from our servers. "
          "Google Play keeps its own purchase records under Google's terms, and data stored only on your phone stays there until you clear app data or uninstall SmarType.</li></ul>"),
         ("children", "Children", "<p>SmarType isn't directed at children under 13 and we don't knowingly collect their data.</p>"),
         ("changes", "Changes and contact", f"<p>We'll update this page when how we handle data changes, and change the date at the top. Questions: <a href=\"mailto:{SUPPORT}\">{SUPPORT}</a>.</p>"),
     ]
-    return doc("privacy.html", "Privacy policy · SmarType", "How SmarType handles your data: typing stays on your phone; text or voice audio is sent only when you use AI.",
-               "Privacy policy", "23 November 2026", s)
+    return doc("privacy.html", "Privacy policy · SmarType", "How SmarType handles your data: typing stays on your phone; message text or voice audio goes to AI only when you ask for AI, and cloud GIFs and stickers can be turned off in Settings.",
+               "Privacy policy", "25 December 2026", s)
 
 
 def terms():
@@ -500,6 +508,8 @@ FAQ = [
         ("Does voice typing send my audio?", "SmarType sends audio only when you use SmarType AI voice typing and tap Check. While you speak, it keeps up to 60 seconds of audio in memory. Delete throws it away on your phone. Check sends it, encrypted, to our server and Gemini to return only the finished text, and we don't keep it after that. If you're offline or out of free tries, the mic uses your phone's system voice input when available, which follows that provider's own privacy terms."),
     ]),
     ("Account and data", [
+        ("How do Stickers and GIFs handle my privacy?",
+         "Built-in SmarType mascot stickers work offline on your phone, and opening the Stickers tab starts on that offline pack. Cloud GIFs and reaction stickers load over HTTPS from KLIPY only when you open GIFs, tap a cloud reaction chip in Stickers, or submit a query in Search KLIPY in a normal unlocked text field. Requests send the reaction chip or Search KLIPY query (or trending request), your device or app language and country code, a medium content-safety filter, a generic app identifier, media-format and pagination parameters, and SmarType's partner credential—never your chat messages, clipboard items, or Google account. Cloud GIFs and stickers are blocked in password and incognito fields, and you can turn off Cloud GIFs & stickers (KLIPY) anytime in Settings → Emojis."),
         ("How do I delete my account?", f"Write to {SUPPORT} from your Google sign-in email address. Within 30 days we delete your SmarType account profile, AI usage count and subscription status from our servers."),
         ("How do I cancel Premium?", "In Google Play: Profile → Payments and subscriptions → Subscriptions → SmarType → Cancel."),
     ]),
@@ -548,7 +558,7 @@ def compare():
         ("translate", "50+ typing layouts, 21 translation languages", 'Type in English, Hindi, Telugu, Tamil, Bengali, or Urdu across 50+ keyboard layouts, and translate chats into 21 languages like Hindi, Spanish, Portuguese, Indonesian, or Arabic without leaving WhatsApp. <a href="/languages">See all 50+ typing layouts and 21 translation languages</a>.'),
         ("mic", "Voice that takes spoken instructions", 'Speak your message for up to 60 seconds and tell SmarType how to edit, change tone, or translate right after it; Check returns only the finished text. <a href="/voice-typing-keyboard">Try 60-second spoken voice instructions</a>.'),
         ("sticky_note_2", "A notepad that floats", "Copy an address, jot a list, keep a draft. The note window sits over whatever app you're in, and AI can tidy it if you ask."),
-        ("lock", "It doesn't read over your shoulder", 'Your typing stays on your phone, and nothing is sent unless you tap an AI button. In password fields, all of it switches off. <a href="/privacy-architecture">Here is exactly what stays on your phone</a>.'),
+        ("lock", "It doesn't read over your shoulder", 'Your message typing stays on your phone, and message text goes to AI only when you tap an AI button; optional cloud GIFs and Search KLIPY can be turned off in Settings → Emojis. In password fields, all of it switches off. <a href="/privacy-architecture">Here is exactly what stays on your phone</a>.'),
     ]
     cards = "".join(f'<article class="arch-card"><div class="arch-ic">{icon(ic)}</div><h3>{E(t)}</h3><p>{d}</p></article>' for ic, t, d in pillars)
     body = (f'<div class="wrap page-wide"><p class="kicker">Android keyboard comparison</p>'
@@ -647,31 +657,33 @@ def privacy_architecture():
           "Your settings, custom styles, personal dictionary and custom themes. They are only copied if you turn on Android backup or move to a new phone yourself.",
           "Clipboard items Android marks as sensitive are hidden, periodically removing unpinned sensitive items older than 20 seconds by default."]),
         ("lock", "Password and incognito fields", "Everything switches off",
-         ["No AI, no voice, no learning.",
+         ["No AI, no voice, no cloud GIFs or stickers, no learning.",
           "In password fields autocorrect, swipe typing and the mic button are off too, so nothing can be recorded.",
           "When SmarType changes text, it only touches the exact words it was asked to change. It never selects everything and deletes it."]),
-        ("spark", "When you tap an AI button", "What leaves, and only then",
+        ("spark", "When you ask for AI or cloud media", "What leaves, and when",
          ["The text you chose goes to our server over an encrypted connection when you tap Rewrite, Translate, Format or ask AI about one of your Quick Notes.",
           "Voice is kept in memory, up to 60 seconds. Delete throws it away on the phone. Check sends it encrypted to our server and Google's Gemini.",
-          "Firebase App Check with Google Play Integrity checks that requests come from the real app. We do not store your text or audio after we send back the result, and we don't train models on it."]),
+          "Opening GIFs, tapping a cloud reaction chip in Stickers, or submitting a Search KLIPY query connects over HTTPS to KLIPY without sending your chat messages; you can turn it off in Settings → Emojis.",
+          "Firebase App Check with Google Play Integrity checks that AI requests come from the real app. We do not store your text or audio after we send back the result, and we don't train models on it."]),
     ]
     zhtml = "".join(
         f'<article class="arch-card"><span class="arch-tag">{tag}</span><div class="arch-ic">{icon(ic)}</div><h3>{E(t)}</h3>'
         + "<ul>" + "".join(f"<li>{E(li)}</li>" for li in items) + "</ul></article>" for ic, tag, t, items in zones
     )
     body = (f'<div class="wrap page-wide"><p class="kicker">Privacy</p>'
-            '<h1>What stays on your phone, and what leaves when you tap AI</h1>'
+            '<h1>What stays on your phone, and what leaves when you ask</h1>'
             '<p class="lede">A keyboard sees every keystroke, so you should know exactly where they go. Everyday typing works without an account, and here is the rest in plain words.</p>'
             f'<div class="cta">{play_button("privacy-architecture")}<a class="btn key alt" href="/privacy#choices">Delete your data</a></div>'
             f'<h2>Three simple rules</h2><div class="arch-grid">{zhtml}</div>'
-            '<section class="doc-inline"><h2>Signing in, and when the mic uses Google</h2>'
+            '<section class="doc-inline"><h2>Signing in, cloud GIFs, and when the mic uses Google</h2>'
             '<p>You don\'t need an account to type. If you sign in with Google for free AI tries or Premium, we keep your account ID, name, email, photo, sign-in dates, how many AI tries you\'ve used and whether you have Premium. That\'s it. '
+            'Built-in mascot stickers stay offline on your phone; cloud GIFs and reaction stickers connect to KLIPY only when you open GIFs, tap a cloud reaction chip in Stickers, or submit a Search KLIPY query in a normal unlocked field (never in password or incognito fields) and can be turned off in Settings → Emojis. '
             'If you are offline or out of AI tries, the mic hands over to your phone\'s own voice typing, which follows that provider\'s privacy terms. '
             'The full details are in the <a href="/privacy">privacy policy</a>, and you can <a href="/privacy#choices">delete your account</a> at any time.</p></section>'
             '<div class="cta-strip"><div><h2>A keyboard that minds its own business</h2><p>Install SmarType and start typing. No account needed.</p></div>'
             f'{play_button("privacy-architecture")}</div></div>')
     return page("privacy-architecture.html", "Private Keyboard for Android: What Stays on Your Phone · SmarType",
-                "Where your typing goes with SmarType: keystrokes, clipboard and notes stay on your phone, password fields switch everything off, and text is sent only when you tap AI.", body)
+                "Where your typing goes with SmarType: keystrokes, clipboard and notes stay on your phone, password fields switch everything off, message text goes to AI only when you tap AI, and cloud GIFs can be turned off in Settings.", body)
 
 MICRO_TOOLS_META = (
     ("voice-typing-keyboard.html", "mic", "Voice typing keyboard",
@@ -1245,7 +1257,8 @@ def llms_txt():
 - **50+ typing layouts and 21-language AI translation:** Globe-key typing across 50+ global and Indian layouts (including English, Hindi, Telugu, Tamil, Bengali, and Urdu), separate from AI translation. In-keyboard AI Translate auto-detects source text and outputs 21 languages: {LLMS_TRANSLATE}. Users add the languages they use as one-tap chips; English is always offered.
 - **Voice typing and spoken instructions:** Records up to 60 seconds in memory and keeps listening through pauses. Users can speak editing, tone, or translation instructions right after their message (for example, “{VOICE_EX_FORMAL_IN}” → “{VOICE_EX_FORMAL_OUT}”, or “{VOICE_EX_HINDI_IN}” → “{VOICE_EX_HINDI_OUT}”), and Check returns only the finished text; Cancel/Delete discards audio immediately on the phone, and Android system voice input serves as the offline or out-of-tries fallback.
 - **Quick Notes:** In-keyboard scratchpad and movable floating note window over any app, with optional AI polish and undo.
-- **On-device and password privacy:** Everyday keystrokes, glide trails, in-memory learned word suggestions, clipboard items (masking items flagged sensitive by Android 13+ or copied/cut with SmarType in password or incognito fields, and periodically removing unpinned sensitive items older than 20 seconds by default), and Quick Notes text stay on the phone and are excluded from Android backup; settings, custom styles, personal dictionary, and custom themes (including any theme photo and installed keyboard extensions) stay local unless Android backup or device transfer is enabled on the phone (none are sent to SmarType's servers). Password and incognito fields turn off AI actions and AI voice dictation; password fields also turn off composing, autocorrect, and glide typing, and disable the password-row microphone. Text or voice is sent encrypted over HTTPS to Google Firebase and Gemini (guarded by Firebase App Check with Google Play Integrity) only when the user taps an AI action; prompts and audio are not stored after the request and are not used to train models.
+- **Stickers and GIFs:** Offline built-in SmarType mascot stickers (shown first when opening the Stickers tab) plus default-enabled cloud GIFs and reaction stickers powered by KLIPY (`api.klipy.com`) when opening GIFs, tapping a cloud reaction chip in Stickers, or submitting a query in the isolated `Search KLIPY` box (`24 MB` local cache, excluded from Android backup). Requests send the reaction chip or `Search KLIPY` query (or trending request), device or app language and country code, a medium content-safety filter, a generic app identifier, media-format and pagination parameters, and SmarType's partner credential—never host-app chat text, clipboard items, or Google account details. Cloud media is blocked in password fields, incognito mode, private fields, and while the phone is locked, and can be turned off anytime in `Settings → Emojis` (`Cloud GIFs & stickers (KLIPY)`).
+- **On-device and password privacy:** Everyday keystrokes, glide trails, in-memory learned word suggestions, clipboard items (masking items flagged sensitive by Android 13+ or copied/cut with SmarType in password or incognito fields, and periodically removing unpinned sensitive items older than 20 seconds by default), and Quick Notes text stay on the phone and are excluded from Android backup; settings, custom styles, personal dictionary, and custom themes (including any theme photo and installed keyboard extensions) stay local unless Android backup or device transfer is enabled on the phone (none are sent to SmarType's servers). Password and incognito fields turn off AI actions, AI voice dictation, and cloud GIFs and stickers; password fields also turn off composing, autocorrect, and glide typing, and disable the password-row microphone. Message text or voice is sent encrypted over HTTPS to Google Firebase and Gemini (guarded by Firebase App Check with Google Play Integrity) only when the user taps an AI action; prompts and audio are not stored after the request and are not used to train models.
 - **Plans:** Everyday typing is free without an account; signing in with Google gives free AI tries, and Premium is sold through Google Play.
 
 ## Pages
@@ -1253,7 +1266,7 @@ def llms_txt():
 - [SmarType Home](https://smartype.in/): Overview of Rewrite, 21-language Translate, 50+ typing layouts, spoken-instruction Voice typing, Quick Notes, and privacy.
 - [Languages & AI Translation](https://smartype.in/languages): 50+ global and Indian typing layouts (including Hindi, Telugu, Tamil, Bengali, and Urdu) clearly distinguished from the 21 AI translation target languages.
 - [SmarType vs Gboard vs SwiftKey vs Grammarly](https://smartype.in/compare): Side-by-side comparison across tone rewrite, 50+ typing layouts vs 21-language AI translation, spoken voice instructions, Quick Notes, and password privacy.
-- [Privacy Architecture](https://smartype.in/privacy-architecture): What stays on the phone, what switches off in password fields, and what is sent when you tap AI.
+- [Privacy Architecture](https://smartype.in/privacy-architecture): What stays on the phone, what switches off in password fields, and what connects when you use AI or cloud GIFs.
 - [Voice Typing Keyboard](https://smartype.in/voice-typing-keyboard): 60-second speech-to-text preview with spoken editing, tone, and 21-language translation instructions returning only finished text, immediate Delete discard, password and incognito block, and zero transcript retention.
 - [Engineering Blog](https://smartype.in/blog): Original articles about SmarType's keyboard architecture and design limits.
 - [Voice Dictation Architecture](https://smartype.in/blog/voice-dictation-architecture): How local 60-second recording, spoken instructions, and insertion checks fit together. Delete before Check discards local recording; closing after submission cannot recall audio already sent.
