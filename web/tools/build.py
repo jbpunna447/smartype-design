@@ -23,7 +23,7 @@ LINKEDIN_URL = "https://www.linkedin.com/company/smartype-ai"
 INSTAGRAM_URL = "https://www.instagram.com/_smartype"
 SOCIAL_URLS = [LINKEDIN_URL, INSTAGRAM_URL]
 YEAR = 2026
-UPDATED = "2026-12-25"
+UPDATED = "2026-12-28"
 SITE = "https://smartype.in"
 SHIPPED_TRANSLATE = [
     "English", "Spanish", "French", "German", "Chinese (Simplified)", "Japanese", "Korean",
@@ -1084,31 +1084,259 @@ def invite_preview():
     )
 
 
-# ---------- engineering blog ----------
+# ---------- engineering blog & buyer guides ----------
 
 VOICE_ARTICLE_SLUG = "blog/voice-dictation-architecture.html"
 VOICE_ARTICLE_TITLE = "How SmarType turns 60 seconds of speech into a finished message"
 VOICE_ARTICLE_DATE = "2026-12-03"
 VOICE_ARTICLE_BYLINE = "SmarType engineering team"
+BLOG_CONTENT_DIR = os.path.join(WEB, "content", "blog")
+BUYER_GUIDE_FILES = (
+    "best-ai-keyboard-apps-for-android-2027.md",
+    "best-keyboard-apps-for-android-2027.md",
+    "best-grammarly-keyboard-alternatives-android.md",
+    "best-voice-typing-keyboards-for-android.md",
+    "best-multilingual-roman-script-ai-keyboard-android.md",
+)
+_MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+_MD_BOLD_RE = re.compile(r"\*\*([^*]+)\*\*")
+_MD_EM_RE = re.compile(r"\*([^*]+)\*")
+_MD_CODE_RE = re.compile(r"`([^`]+)`")
+_MD_H2_RE = re.compile(r"^##\s+(.+?)(?:\s+\{#([a-z0-9-]+)\})?\s*$")
+_MD_OL_RE = re.compile(r"^\d+\.\s+(.+)$")
+_EM_STYLE = "font-style:italic;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:inherit"
+_SCRIPT_SPANS = (
+    (re.compile(r"[\u0900-\u097F]+(?:\s+[\u0900-\u097F]+)*"), 'lang="hi"'),
+    (re.compile(r"[\u0980-\u09FF]+(?:\s+[\u0980-\u09FF]+)*"), 'lang="bn"'),
+    (re.compile(r"[\u0B80-\u0BFF]+(?:\s+[\u0B80-\u0BFF]+)*"), 'lang="ta"'),
+    (re.compile(r"[\u0C00-\u0C7F]+(?:\s+[\u0C00-\u0C7F]+)*"), 'lang="te"'),
+    (re.compile(r"[\u0600-\u06FF]+(?:\s+[\u0600-\u06FF]+)*"), None),
+)
+
+
+def _esc_i18n(text: str) -> str:
+    s = E(text)
+    for rx, attr in _SCRIPT_SPANS:
+        s = rx.sub(lambda m, a=attr: f'<span {a or ("lang=\"ar\" dir=\"rtl\"" if m.group(0) == "العربية" else "lang=\"ur\" dir=\"rtl\"")}>{m.group(0)}</span>', s)
+    return s
+
+
+def _wrap_spans(rx, text: str, inner, fmt) -> str:
+    out, pos = [], 0
+    for m in rx.finditer(text):
+        out.extend((inner(text[pos:m.start()]), fmt(inner(m.group(1)))))
+        pos = m.end()
+    out.append(inner(text[pos:]))
+    return "".join(out)
+
+
+def _md_code(text: str) -> str:
+    return _wrap_spans(_MD_CODE_RE, text, _esc_i18n, lambda s: f"<code>{s}</code>")
+
+
+def _md_em(text: str) -> str:
+    return _wrap_spans(_MD_EM_RE, text, _md_code, lambda s: f'<em style="{_EM_STYLE}">{s}</em>')
+
+
+def _md_spans(text: str) -> str:
+    return _wrap_spans(_MD_BOLD_RE, text, _md_em, lambda s: f"<strong>{s}</strong>")
+
+
+def _md_inline(text: str) -> str:
+    out, pos = [], 0
+    for m in _MD_LINK_RE.finditer(text):
+        out.append(_md_spans(text[pos:m.start()]))
+        label, href = m.group(1), m.group(2).strip()
+        if not ((href.startswith("/") and not href.startswith("//")) or href.startswith("#") or href.startswith("https://")):
+            raise ValueError(f"Unsupported markdown link href: {href!r}")
+        out.append(f'<a href="{E(href)}">{_md_spans(label)}</a>')
+        pos = m.end()
+    out.append(_md_spans(text[pos:]))
+    return "".join(out)
+
+
+def _md_plain(text: str) -> str:
+    s = _MD_LINK_RE.sub(r"\1", text)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"\1", s)
+    s = re.sub(r"\*([^*]+)\*", r"\1", s)
+    s = re.sub(r"`([^`]+)`", r"\1", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _parse_buyer_guide(filename: str) -> dict:
+    with open(os.path.join(BLOG_CONTENT_DIR, filename), encoding="utf-8") as fh:
+        raw = fh.read()
+    fm_match = re.match(r"^---\n(.*?)\n---\n(.*)$", raw, flags=re.DOTALL)
+    if not fm_match:
+        raise ValueError(f"Missing frontmatter in {filename}")
+    meta = {}
+    for line in fm_match.group(1).splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            meta[k.strip()] = v.strip()
+    lines = fm_match.group(2).splitlines()
+    toc_items = [(m.group(2), m.group(1).strip()) for ln in lines if (m := _MD_H2_RE.match(ln)) and m.group(2)]
+    toc_html = ('<nav class="toc" aria-label="In this guide"><ol>'
+                + "".join(f'<li><a href="#{E(fid)}">{_md_inline(lbl)}</a></li>' for fid, lbl in toc_items)
+                + "</ol></nav>")
+    parts, faqs, toc_emitted, sec_open, i, n = [], [], False, False, 0, len(lines)
+    while i < n:
+        ln = lines[i].strip()
+        if not ln:
+            i += 1
+            continue
+        h2 = _MD_H2_RE.match(ln)
+        if h2:
+            if sec_open:
+                parts.append("</section>")
+                sec_open = False
+            heading, fid = h2.group(1).strip(), h2.group(2)
+            if fid:
+                if not toc_emitted:
+                    parts.append(toc_html)
+                    toc_emitted = True
+                parts.append(f'<section id="{E(fid)}"><h2>{_md_inline(heading)}</h2>')
+                sec_open = True
+            else:
+                parts.append(f"<h2>{_md_inline(heading)}</h2>")
+            i += 1
+        elif ln.startswith("### "):
+            parts.append(f"<h3>{_md_inline(ln[4:].strip())}</h3>")
+            i += 1
+        elif ln.startswith("[Table:") and ln.endswith("]"):
+            caption = ln[7:-1].strip()
+            i += 1
+            while i < n and not lines[i].strip():
+                i += 1
+            rows = []
+            while i < n and lines[i].strip().startswith("|"):
+                cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                if not all(set(c) <= {"-", ":"} and c for c in cells):
+                    rows.append(cells)
+                i += 1
+            if len(rows) < 2 or any(len(r) != len(rows[0]) for r in rows[1:]):
+                raise ValueError(f"Malformed table in {filename}")
+            head = "".join(f'<th scope="col">{_md_inline(c)}</th>' for c in rows[0])
+            body_rows = "".join(
+                f'<tr><th scope="row">{_md_inline(r[0])}</th>' + "".join(f"<td>{_md_inline(c)}</td>" for c in r[1:]) + "</tr>"
+                for r in rows[1:]
+            )
+            parts.append(f'<div class="cmp-scroll" tabindex="0" role="region" aria-label="{E(_md_plain(caption))}">'
+                         f'<table class="cmp-table"><caption>{_md_inline(caption)}</caption>'
+                         f"<thead><tr>{head}</tr></thead><tbody>{body_rows}</tbody></table></div>")
+        elif ln.startswith(":::card "):
+            tag = ln[8:].strip()
+            i += 1
+            card_lines = []
+            while i < n and lines[i].strip() != ":::" and not lines[i].strip().startswith("## "):
+                if lines[i].strip():
+                    card_lines.append(f"<p>{_md_inline(lines[i].strip())}</p>")
+                i += 1
+            if i >= n or lines[i].strip() != ":::":
+                raise ValueError(f"Unclosed :::card in {filename}")
+            i += 1
+            parts.append(f'<div class="arch-card doc-inline"><span class="arch-tag">{E(tag)}</span>{"".join(card_lines)}</div>')
+        elif ln.startswith("- "):
+            items = []
+            while i < n and lines[i].strip().startswith("- "):
+                items.append(f"<li>{_md_inline(lines[i].strip()[2:].strip())}</li>")
+                i += 1
+            parts.append(f"<ul>{''.join(items)}</ul>")
+        elif _MD_OL_RE.match(ln):
+            items = []
+            while i < n and (om := _MD_OL_RE.match(lines[i].strip())):
+                items.append(f"<li>{_md_inline(om.group(1).strip())}</li>")
+                i += 1
+            parts.append(f"<ol>{''.join(items)}</ol>")
+        elif ln.startswith("? "):
+            q = ln[2:].strip()
+            i += 1
+            ans = []
+            while i < n and lines[i].strip() and not lines[i].strip().startswith(("? ", "## ", "### ", "- ", "[Table:", ":::card ")) and not _MD_OL_RE.match(lines[i].strip()):
+                ans.append(lines[i].strip())
+                i += 1
+            a = " ".join(ans)
+            faqs.append((_md_plain(q), _md_plain(a)))
+            parts.append(f"<details><summary>{_md_inline(q)}</summary><p>{_md_inline(a)}</p></details>")
+        else:
+            para = [ln]
+            i += 1
+            while i < n and lines[i].strip() and not lines[i].strip().startswith(("## ", "### ", "- ", "? ", "[Table:", ":::card ")) and not _MD_OL_RE.match(lines[i].strip()):
+                para.append(lines[i].strip())
+                i += 1
+            parts.append(f"<p>{_md_inline(' '.join(para))}</p>")
+    if sec_open:
+        parts.append("</section>")
+    meta["body_html"] = "".join(parts)
+    meta["faqs"] = faqs
+    return meta
+
+
+def _render_buyer_guide(g: dict) -> str:
+    slug = g["slug"]
+    url = SITE + href_path(slug)
+    body = (f'<article class="wrap doc">'
+            f'<nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/blog">Blog</a> / <span aria-current="page">{E(g["breadcrumb"])}</span></nav>'
+            f'<p class="kicker">{E(g["kicker"])}</p><h1>{E(g["title"])}</h1>'
+            f'<p class="meta">{E(g["byline"])} · <time datetime="{E(g["date"])}">{E(g["date_label"])}</time></p>'
+            f'<p class="lede">{_md_inline(g["lede"])}</p>{g["body_html"]}'
+            f'<section class="cta-strip"><div><h2>{E(g["cta_heading"])}</h2><p>{E(g["cta_body"])}</p></div>'
+            f'{play_button(page_campaign(slug))}</section></article>')
+    schema = [
+        {"@type": "Article", "headline": g["title"], "description": g["description"],
+         "mainEntityOfPage": url, "url": url, "datePublished": g["date"], "dateModified": g["date"],
+         "author": {"@type": "Organization", "name": g["byline"], "url": SITE + "/"},
+         "publisher": {"@type": "Organization", "name": "SmarType", "url": SITE + "/"},
+         "image": SITE + "/assets/og.png", "inLanguage": "en"},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/blog"},
+            {"@type": "ListItem", "position": 3, "name": g["breadcrumb"], "item": url},
+        ]},
+        {"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in g["faqs"]
+        ]},
+    ]
+    return page(slug, g.get("meta_title", g["title"]) + " · SmarType", g["description"], body, schema=schema, og_type="article")
+
+
+def buyer_guide_specs() -> list:
+    if sorted(BUYER_GUIDE_FILES) != sorted(f for f in os.listdir(BLOG_CONTENT_DIR) if f.endswith(".md")):
+        raise ValueError("BUYER_GUIDE_FILES out of sync with web/content/blog")
+    return [_parse_buyer_guide(fn) for fn in BUYER_GUIDE_FILES]
+
+
+def buyer_guide_articles() -> dict:
+    return {g["slug"]: _render_buyer_guide(g) for g in buyer_guide_specs()}
 
 
 def blog():
-    body = (f'<div class="wrap page-wide"><p class="kicker">SmarType engineering</p>'
-            '<h1>How we build a keyboard you can trust</h1>'
-            '<p class="lede">Notes from the code. Clear limits. Real design choices.</p>'
+    cards = "".join(
+        f'<article class="arch-card"><span class="arch-tag">{E(g["tag"])}</span>'
+        f'<h3><a href="{href_path(g["slug"])}">{E(g["title"])}</a></h3>'
+        f'<p>{E(g["byline"])} · <time datetime="{E(g["date"])}">{E(g["date_label"])}</time></p>'
+        f'<p>{E(g["summary"])}</p>'
+        f'<p><a href="{href_path(g["slug"])}">Read the buyer guide</a></p></article>'
+        for g in buyer_guide_specs()
+    )
+    body = (f'<div class="wrap page-wide"><p class="kicker">SmarType blog &amp; engineering</p>'
+            '<h1>Android keyboard guides and engineering notes</h1>'
+            '<p class="lede">Side-by-side keyboard comparisons, multilingual typing guides, and notes from the code.</p>'
+            f'<h2>Android keyboard buyer guides</h2><div class="arch-grid">{cards}</div>'
+            '<h2>Engineering deep dives</h2>'
             '<article class="arch-card doc-inline"><span class="arch-tag">Voice dictation</span>'
-            f'<h2><a href="{href_path(VOICE_ARTICLE_SLUG)}">{E(VOICE_ARTICLE_TITLE)}</a></h2>'
+            f'<h3><a href="{href_path(VOICE_ARTICLE_SLUG)}">{E(VOICE_ARTICLE_TITLE)}</a></h3>'
             f'<p>{VOICE_ARTICLE_BYLINE} · <time datetime="{VOICE_ARTICLE_DATE}">3 December 2026</time></p>'
             '<p>See how recording, spoken instructions, and privacy checks work together. '
             'Learn what Delete can discard before Check sends audio.</p>'
             f'<p><a href="{href_path(VOICE_ARTICLE_SLUG)}">Read the engineering article</a></p></article>'
-            '<p class="doc-inline">Need the short version? See the <a href="/voice-typing-keyboard">voice typing keyboard</a> '
-            'or <a href="/compare">compare SmarType</a>.</p>'
+            '<p class="doc-inline">Need interactive previews? Try the <a href="/voice-typing-keyboard">voice typing keyboard</a>, '
+            '<a href="/languages">languages &amp; AI translation</a>, or <a href="/compare">compare SmarType</a>.</p>'
             '<section class="cta-strip"><div><h2>Try it in your next message</h2>'
             '<p>Everyday typing is free. AI features need an account and available access.</p></div>'
             f'{play_button("blog")}</section></div>')
-    return page("blog.html", "SmarType Engineering Blog · SmarType",
-                "Original engineering notes on SmarType's Android keyboard, voice dictation, privacy checks, and design limits.", body)
+    return page("blog.html", "Android Keyboard Guides & Engineering Blog · SmarType",
+                "Fact-checked Android AI keyboard comparisons, voice dictation guides, multilingual Roman-script typing guides, and SmarType engineering notes.", body)
 
 
 def voice_dictation_article():
@@ -1268,7 +1496,12 @@ def llms_txt():
 - [SmarType vs Gboard vs SwiftKey vs Grammarly](https://smartype.in/compare): Side-by-side comparison across tone rewrite, 50+ typing layouts vs 21-language AI translation, spoken voice instructions, Quick Notes, and password privacy.
 - [Privacy Architecture](https://smartype.in/privacy-architecture): What stays on the phone, what switches off in password fields, and what connects when you use AI or cloud GIFs.
 - [Voice Typing Keyboard](https://smartype.in/voice-typing-keyboard): 60-second speech-to-text preview with spoken editing, tone, and 21-language translation instructions returning only finished text, immediate Delete discard, password and incognito block, and zero transcript retention.
-- [Engineering Blog](https://smartype.in/blog): Original articles about SmarType's keyboard architecture and design limits.
+- [Android Keyboard Guides & Engineering Blog](https://smartype.in/blog): Fact-checked Android keyboard buyer guides and engineering articles about SmarType's architecture and design limits.
+- [Best AI Keyboard Apps for Android in 2027](https://smartype.in/blog/best-ai-keyboard-apps-for-android-2027): Side-by-side guide comparing SmarType, Gboard, Microsoft SwiftKey, Grammarly, CleverType, and Wispr Flow across tone rewrite, voice dictation, languages, and privacy.
+- [Best Keyboard Apps for Android in 2027](https://smartype.in/blog/best-keyboard-apps-for-android-2027): General Android keyboard buyer guide covering glide typing, offline privacy, multilingual layouts, voice dictation, and optional AI tools.
+- [Best Grammarly Keyboard Alternatives for Android](https://smartype.in/blog/best-grammarly-keyboard-alternatives-android): Alternatives to Grammarly's English-first floating writing widget for Android users who want one-tap tone chips, 50+ layouts, Roman-script preservation, 21-language translation, and voice dictation.
+- [Best Voice Typing Keyboards for Android](https://smartype.in/blog/best-voice-typing-keyboards-for-android): Detailed comparison of SmarType's 60-second Check/Delete voice dictation, Wispr Flow's Android 13+ floating bubble, Gboard, SwiftKey, and CleverType.
+- [Best Multilingual and Roman-Script AI Keyboards for Android](https://smartype.in/blog/best-multilingual-roman-script-ai-keyboard-android): Guide to typing and dictating in Roman script (Hinglish, Marathi, Tamil, Telugu, Bengali, Urdu, Indonesian, Spanish) and native scripts across 50+ layouts and 21 AI translation targets.
 - [Voice Dictation Architecture](https://smartype.in/blog/voice-dictation-architecture): How local 60-second recording, spoken instructions, and insertion checks fit together. Delete before Check discards local recording; closing after submission cannot recall audio already sent.
 - [Polite WhatsApp Message Rewriter](https://smartype.in/polite-whatsapp-rewriter): Interactive browser showcase of Polite, Professional, Empathetic, and Firm chat rewrites.
 - [AI Tone Translator](https://smartype.in/ai-tone-translator): Interactive English-to-Hindi, English-to-Portuguese, English-to-Indonesian, English-to-Spanish, Arabic-to-English, and French-to-English tone translator preview across SmarType's 21 translation targets.
@@ -1307,6 +1540,7 @@ def main():
     pages = {"index.html": home(), "languages.html": languages_page(), "compare.html": compare(), "privacy-architecture.html": privacy_architecture(),
              "voice-typing-keyboard.html": voice_typing_keyboard(),
              "blog.html": blog(), VOICE_ARTICLE_SLUG: voice_dictation_article(),
+             **buyer_guide_articles(),
              "polite-whatsapp-rewriter.html": polite_whatsapp_rewriter(),
              "ai-tone-translator.html": ai_tone_translator(),
              "rough-notes-to-neat-list.html": rough_notes_to_neat_list(),

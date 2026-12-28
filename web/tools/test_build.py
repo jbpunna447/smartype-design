@@ -49,6 +49,13 @@ import build  # noqa: E402
 
 VERIFIED_VOICE_FORMAL = "Tell the team I need the updated figures by Friday. Make it formal."
 VERIFIED_VOICE_HINDI = "The meeting starts at ten. Write it in Hindi."
+BUYER_GUIDE_SLUGS = (
+    "blog/best-ai-keyboard-apps-for-android-2027.html",
+    "blog/best-keyboard-apps-for-android-2027.html",
+    "blog/best-grammarly-keyboard-alternatives-android.html",
+    "blog/best-voice-typing-keyboards-for-android.html",
+    "blog/best-multilingual-roman-script-ai-keyboard-android.html",
+)
 
 
 def load_backend_translation_targets():
@@ -193,6 +200,7 @@ class WebBuildPrivacyTests(unittest.TestCase):
 
     def test_play_buttons_link_to_play_store_without_coming_soon(self):
         self.assertTrue(hasattr(build, "voice_typing_keyboard"), "Missing voice_typing_keyboard() in build.py")
+        self.assertTrue(hasattr(build, "buyer_guide_articles"), "Missing buyer_guide_articles() in build.py")
         canonical_play_url = "https://play.google.com/store/apps/details?id=bha.keys.smartype"
         pages = {
             "index.html": (build.home(), 4),
@@ -205,6 +213,7 @@ class WebBuildPrivacyTests(unittest.TestCase):
             "voice-typing-keyboard.html": (build.voice_typing_keyboard(), 4),
             "blog.html": (build.blog(), 3),
             "blog/voice-dictation-architecture.html": (build.voice_dictation_article(), 3),
+            **{slug: (doc, 3) for slug, doc in build.buyer_guide_articles().items()},
             "custom-style.html": (build.custom_style_preview(), 4),
             "invite.html": (build.invite_preview(), 4),
             "privacy.html": (build.privacy(), 2),
@@ -369,7 +378,7 @@ process.stdout.write(JSON.stringify(out));
             for f in files
             if f.endswith(".html")
         )
-        self.assertEqual(len(html_files), 17)
+        self.assertEqual(len(html_files), 22)
         foot_nav_re = re.compile(
             r'<footer class="foot">.*?<nav class="foot-links" aria-label="Footer">(.*?)</nav>.*?</footer>',
             flags=re.DOTALL,
@@ -399,6 +408,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_generated_site_matches_builder_and_contains_only_smartype_emails(self):
         self.assertTrue(hasattr(build, "voice_typing_keyboard"), "Missing voice_typing_keyboard() in build.py")
+        self.assertTrue(hasattr(build, "buyer_guide_articles"), "Missing buyer_guide_articles() in build.py")
         expected_pages = {
             "index.html": build.home(),
             "compare.html": build.compare(),
@@ -410,6 +420,7 @@ process.stdout.write(JSON.stringify(out));
             "voice-typing-keyboard.html": build.voice_typing_keyboard(),
             "blog.html": build.blog(),
             "blog/voice-dictation-architecture.html": build.voice_dictation_article(),
+            **build.buyer_guide_articles(),
             "custom-style.html": build.custom_style_preview(),
             "invite.html": build.invite_preview(),
             "privacy.html": build.privacy(),
@@ -448,6 +459,7 @@ process.stdout.write(JSON.stringify(out));
                     f"{filename} skips heading level from h{prev_lvl} to h{next_lvl}: {levels}",
                 )
             for href in re.findall(r'href="(/[^"]*)"', content):
+                self.assertFalse(href.startswith("//"), f"Protocol-relative URL {href} disallowed in {filename}")
                 if href.startswith("/assets/"):
                     asset_disk = os.path.join(SITE_DIR, href.lstrip("/").split("?", 1)[0])
                     self.assertTrue(os.path.isfile(asset_disk), f"Broken asset {href} in {filename}")
@@ -585,7 +597,8 @@ process.stdout.write(JSON.stringify(out));
         with open(os.path.join(SITE_DIR, "sitemap.xml"), encoding="utf-8") as fh:
             sitemap_disk = fh.read()
         sitemap_root = ET.fromstring(sitemap_disk)
-        self.assertEqual(len(sitemap_root), 14)
+        self.assertEqual(len(sitemap_root), 19)
+        buyer_guide_urls = tuple(f"https://smartype.in/{slug[:-5]}" for slug in BUYER_GUIDE_SLUGS)
         for loc in (
             "https://smartype.in/",
             "https://smartype.in/compare",
@@ -597,6 +610,7 @@ process.stdout.write(JSON.stringify(out));
             "https://smartype.in/voice-typing-keyboard",
             "https://smartype.in/blog",
             "https://smartype.in/blog/voice-dictation-architecture",
+            *buyer_guide_urls,
             "https://smartype.in/privacy",
             "https://smartype.in/terms",
             "https://smartype.in/help",
@@ -633,6 +647,7 @@ process.stdout.write(JSON.stringify(out));
             "https://smartype.in/voice-typing-keyboard",
             "https://smartype.in/blog",
             "https://smartype.in/blog/voice-dictation-architecture",
+            *(f"https://smartype.in/{slug[:-5]}" for slug in BUYER_GUIDE_SLUGS),
             "https://smartype.in/custom-style",
             "https://smartype.in/invite",
             "https://smartype.in/privacy",
@@ -787,8 +802,246 @@ class WebBlogTests(unittest.TestCase):
         self.assertIn('href="/blog/voice-dictation-architecture"', main)
         self.assertIn("How SmarType turns 60 seconds of speech into a finished message", main)
         self.assertIn('datetime="2026-12-03"', main)
+        for slug in BUYER_GUIDE_SLUGS:
+            self.assertIn(f'href="/{slug[:-5]}"', main)
         self.assertIn('href="/blog"', build.home())
         self.assertIn('<link rel="canonical" href="https://smartype.in/blog">', page)
+
+    def test_buyer_guides_schema_tables_and_faq_parity(self):
+        self.assertTrue(hasattr(build, "buyer_guide_articles"), "Missing buyer_guide_articles()")
+        guides = build.buyer_guide_articles()
+        self.assertEqual(set(guides.keys()), set(BUYER_GUIDE_SLUGS))
+        tool_hrefs = (
+            "/voice-typing-keyboard",
+            "/polite-whatsapp-rewriter",
+            "/ai-tone-translator",
+            "/rough-notes-to-neat-list",
+        )
+        for slug, page_html in guides.items():
+            with self.subTest(slug=slug):
+                clean_path = "/" + slug[:-5]
+                url = f"https://smartype.in{clean_path}"
+                self.assertIn(f'<link rel="canonical" href="{url}">', page_html)
+                self.assertIn(f'<meta property="og:url" content="{url}">', page_html)
+                self.assertIn('<meta property="og:type" content="article">', page_html)
+                raw_lds = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page_html, flags=re.DOTALL)
+                for ld_blob in raw_lds:
+                    self.assertNotIn("<", ld_blob, f"Raw HTML tag leaked into JSON-LD in {slug}")
+                blocks = [json.loads(raw) for raw in raw_lds]
+                article_ld = next(obj for obj in blocks if obj["@type"] == "Article")
+                crumbs_ld = next(obj for obj in blocks if obj["@type"] == "BreadcrumbList")
+                faq_ld = next(obj for obj in blocks if obj["@type"] == "FAQPage")
+
+                headline = html.unescape(re.search(r"<h1>(.*?)</h1>", page_html).group(1))
+                self.assertEqual(article_ld["headline"], headline)
+                self.assertEqual(article_ld["mainEntityOfPage"], url)
+                self.assertEqual(article_ld["datePublished"], "2026-12-28")
+                self.assertEqual(
+                    [(i["position"], i["item"]) for i in crumbs_ld["itemListElement"]],
+                    [(1, "https://smartype.in/"), (2, "https://smartype.in/blog"), (3, url)],
+                )
+
+                article_body = re.search(r'<article\b[^>]*>(.*?)</article>', page_html, re.DOTALL).group(1)
+                self.assertNotIn("`", article_body, f"Unrendered Markdown backtick in {slug}")
+                self.assertNotIn("**", article_body, f"Unrendered Markdown bold token in {slug}")
+                self.assertNotIn(":::", article_body, f"Unrendered :::card marker in {slug}")
+                self.assertNotIn("[Table:", article_body, f"Unrendered [Table:] marker in {slug}")
+                self.assertIsNone(re.search(r"<p>[^<]*\b2\.\s", article_body), f"Collapsed numbered list in {slug}")
+                for em_tag in re.findall(r"<em\b[^>]*>", article_body):
+                    self.assertIn("color:inherit", em_tag, f"Prose <em> must preserve readable text color in {slug}")
+                self.assertGreaterEqual(article_body.count("<table"), 2, f"Expected >=2 tables in {slug}")
+                self.assertEqual(
+                    article_body.count("<table"),
+                    article_body.count('class="cmp-scroll" tabindex="0" role="region"'),
+                    f"Every table in {slug} must sit inside a focusable .cmp-scroll region",
+                )
+                first_table = re.search(r'<table class="cmp-table">(.*?)</table>', article_body, re.DOTALL).group(1)
+                self.assertIn("<caption>", first_table)
+                self.assertIn('<th scope="col">Best for</th>', first_table)
+                self.assertIn('<th scope="col">App</th>', first_table)
+                self.assertIn('<th scope="row">', first_table)
+
+                toc_match = re.search(r'<nav class="toc"[^>]*>(.*?)</nav>', article_body, re.DOTALL)
+                self.assertIsNotNone(toc_match, f"Missing <nav class='toc'> in {slug}")
+                toc_frags = re.findall(r'href="#([^"]+)"', toc_match.group(1))
+                self.assertGreaterEqual(len(toc_frags), 4)
+                for frag in toc_frags:
+                    self.assertIn(f'<section id="{frag}">', article_body)
+
+                details_pairs = re.findall(
+                    r"<details><summary>(.*?)</summary><p>(.*?)</p></details>",
+                    article_body,
+                    flags=re.DOTALL,
+                )
+                self.assertGreaterEqual(len(details_pairs), 4, f"Expected >=4 FAQs in {slug}")
+                self.assertEqual(len(faq_ld["mainEntity"]), len(details_pairs))
+                for (vis_q, vis_a), entity in zip(details_pairs, faq_ld["mainEntity"]):
+                    clean_q = html.unescape(re.sub(r"<[^>]+>", "", vis_q)).strip()
+                    clean_a = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", vis_a))).strip()
+                    self.assertEqual(entity["name"], clean_q)
+                    self.assertEqual(entity["acceptedAnswer"]["text"], clean_a)
+                    self.assertNotIn("<span", entity["name"])
+                    self.assertNotIn("<span", entity["acceptedAnswer"]["text"])
+
+                for core_link in ("/compare", "/languages", "/privacy-architecture", "/blog/voice-dictation-architecture"):
+                    self.assertIn(f'href="{core_link}"', article_body, f"Missing {core_link} in {slug}")
+                linked_tools = [t for t in tool_hrefs if f'href="{t}"' in article_body]
+                self.assertGreaterEqual(len(linked_tools), 2, f"Expected >=2 browser tool links in {slug}")
+
+    def test_buyer_guides_wispr_voice_multilingual_and_guardrails(self):
+        self.assertTrue(hasattr(build, "buyer_guide_articles"), "Missing buyer_guide_articles()")
+        guides = build.buyer_guide_articles()
+        banned_cliches = (
+            "hence,",
+            "consequently,",
+            "furthermore,",
+            "moreover,",
+            "in today's fast-paced",
+            "snygg",
+            "31 languages",
+            "11 indian languages",
+            "smartype pro",
+            "still listening",
+            "when voice language is set to auto",
+            "in auto-detect voice mode",
+            "in auto mode",
+            "english is always one tap away",
+            "keeps english one tap away",
+            "on first launch alongside english",
+            "zero internet permission",
+            "free / open-source",
+            "english-only",
+            "english only",
+            "only write in english",
+            "exclusively in english",
+            "standard timeout",
+            "depends on prompt",
+            "prompt-dependent",
+            "depends on custom prompt",
+        )
+        for slug in (
+            "blog/best-grammarly-keyboard-alternatives-android.html",
+            "blog/best-keyboard-apps-for-android-2027.html",
+            "blog/best-multilingual-roman-script-ai-keyboard-android.html",
+        ):
+            self.assertIn("<ol><li>", guides[slug], f"Expected <ol><li> in {slug}")
+        multi_html = guides["blog/best-multilingual-roman-script-ai-keyboard-android.html"]
+        for expected_span in (
+            'lang="hi"',
+            'lang="te"',
+            'lang="ta"',
+            'lang="bn"',
+            'lang="ur" dir="rtl"',
+            'lang="ar" dir="rtl"',
+        ):
+            self.assertIn(expected_span, multi_html, f"Missing {expected_span} in multilingual guide")
+        self.assertIn('lang="hi"', guides["blog/best-voice-typing-keyboards-for-android.html"])
+        for slug, page_html in guides.items():
+            plain = html.unescape(re.sub(r"<[^>]+>", " ", page_html))
+            lowered = plain.lower()
+            self.assertIn("december 2026", lowered, f"Missing competitor check date in {slug}")
+            self.assertNotIn("github.com/", page_html.lower())
+            for cliche in banned_cliches:
+                self.assertNotIn(cliche, lowered, f"Disallowed term/cliche {cliche!r} in {slug}")
+            self.assertIsNone(
+                re.search(r"\b\d{2,3}(?:\.\d+)?%\s*(?:accuracy|accurate|faster)", lowered),
+                f"Invented accuracy/speed percentage found in {slug}",
+            )
+
+        for voice_slug in (
+            "blog/best-voice-typing-keyboards-for-android.html",
+            "blog/best-ai-keyboard-apps-for-android-2027.html",
+        ):
+            text = html.unescape(re.sub(r"<[^>]+>", " ", guides[voice_slug])).lower()
+            for term in (
+                "wispr flow",
+                "android 13",
+                "accessibility",
+                "floating",
+                "existing keyboard",
+                "60 seconds",
+                "check",
+                "delete",
+                "password",
+                "incognito",
+            ):
+                self.assertIn(term, text, f"Missing {term!r} in {voice_slug}")
+
+        voice_text = html.unescape(
+            re.sub(r"<[^>]+>", " ", guides["blog/best-voice-typing-keyboards-for-android.html"])
+        ).lower()
+        self.assertIn("source-available", voice_text)
+
+        for grammarly_slug in (
+            "blog/best-grammarly-keyboard-alternatives-android.html",
+            "blog/best-ai-keyboard-apps-for-android-2027.html",
+        ):
+            g_text = html.unescape(re.sub(r"<[^>]+>", " ", guides[grammarly_slug])).lower()
+            self.assertIn("english-first", g_text, f"Missing 'english-first' positioning in {grammarly_slug}")
+            self.assertIn("beta", g_text, f"Missing 'beta' multilingual nuance in {grammarly_slug}")
+        self.assertIn("futo source first license 1.0", voice_text)
+        self.assertIn("120-second", voice_text)
+        self.assertIn("google voice", voice_text)
+        for clevertype_slug in (
+            "blog/best-ai-keyboard-apps-for-android-2027.html",
+            "blog/best-grammarly-keyboard-alternatives-android.html",
+        ):
+            ct_text = html.unescape(re.sub(r"<[^>]+>", " ", guides[clevertype_slug])).lower()
+            self.assertIn("120", ct_text, f"Missing CleverType 120s clip nuance in {clevertype_slug}")
+            self.assertIn("google voice", ct_text, f"Missing CleverType Google voice fallback in {clevertype_slug}")
+
+        multi_text = html.unescape(
+            re.sub(r"<[^>]+>", " ", guides["blog/best-multilingual-roman-script-ai-keyboard-android.html"])
+        )
+        multi_lower = multi_text.lower()
+        self.assertIn("cycles through", multi_lower)
+        for term in (
+            "roman script",
+            "latin",
+            "hinglish",
+            "hindi",
+            "marathi",
+            "tamil",
+            "telugu",
+            "bengali",
+            "urdu",
+            "spanish",
+            "indonesian",
+            "arabic",
+            "50+",
+            "21",
+            "22",
+        ):
+            self.assertIn(term, multi_lower, f"Missing {term!r} in multilingual Roman-script guide")
+
+    def test_buyer_guide_parser_fails_closed_on_malformed_links_and_blocks(self):
+        md_files = sorted(f for f in os.listdir(build.BLOG_CONTENT_DIR) if f.endswith(".md"))
+        self.assertEqual(sorted(build.BUYER_GUIDE_FILES), md_files)
+        for bad_href in ("javascript:alert(1)", "data:text/html,hi", "http://example.com", "//evil.example/x"):
+            with self.assertRaises(ValueError, msg=f"Expected ValueError for {bad_href}"):
+                build._md_inline(f"[Click]({bad_href})")
+        escaped = build._md_inline("Safe <script>alert(1)</script> and **bold `x<y`**")
+        self.assertNotIn("<script>", escaped)
+        self.assertIn("&lt;script&gt;", escaped)
+        self.assertIn("<code>x&lt;y</code>", escaped)
+
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            unclosed = os.path.join(tmp, "unclosed.md")
+            with open(unclosed, "w", encoding="utf-8") as fh:
+                fh.write("---\nslug: blog/x.html\n---\n:::card Note\nMissing closing fence\n## Next {#next}\nBody\n")
+            bad_table = os.path.join(tmp, "bad_table.md")
+            with open(bad_table, "w", encoding="utf-8") as fh:
+                fh.write("---\nslug: blog/x.html\n---\n[Table: Cap]\n| A | B |\n| --- | --- |\n| only-one |\n")
+            orig_dir = build.BLOG_CONTENT_DIR
+            try:
+                build.BLOG_CONTENT_DIR = tmp
+                with self.assertRaises(ValueError):
+                    build._parse_buyer_guide("unclosed.md")
+                with self.assertRaises(ValueError):
+                    build._parse_buyer_guide("bad_table.md")
+            finally:
+                build.BLOG_CONTENT_DIR = orig_dir
 
     def test_article_metadata_matches_visible_content_and_nested_route(self):
         self.assertTrue(hasattr(build, "voice_dictation_article"), "Missing voice_dictation_article()")
